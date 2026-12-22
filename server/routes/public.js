@@ -236,7 +236,7 @@ function createPublicRouter({ store }) {
     const base = store.content.site.domain
       ? store.content.site.domain.replace(/\/$/, '')
       : `${req.protocol}://${req.get('host')}`;
-    const paths = ['/', '/about', '/portfolio', '/blog', '/resume', '/contact'];
+    const paths = ['/', '/about', '/portfolio', '/blog', '/contact'];
     const posts = publishedPosts(store.content).map((post) => `/blog/${post.slug}`);
     const urls = [...paths, ...posts]
       .map((path) => `  <url><loc>${base}${path}</loc></url>`)

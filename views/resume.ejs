@@ -10,14 +10,13 @@
   <link rel="stylesheet" href="/css/resume.css">
 </head>
 <body data-autoprint="<%= autoPrint ? '1' : '0' %>" class="<%= embed ? 'is-embed' : '' %>">
-  <% if (!embed) { %>
+  <% if (typeof isAdmin !== 'undefined' && isAdmin && !embed) { %>
   <div class="resume-toolbar">
     <div class="resume-toolbar-text">
-      <strong>简历模板</strong>
-      <span>内容全部来自站内资料，后台改完点一下就会重新排版</span>
+      <strong>简历预览（仅站长可见）</strong>
+      <span>这就是访客下载到的简历，改完后台资料会自动重排</span>
     </div>
     <div class="resume-toolbar-actions">
-      <a class="btn btn-ghost" href="/about">返回关于页</a>
       <a class="btn btn-ghost" href="/admin">去后台修改</a>
       <button class="btn btn-ghost" type="button" data-action="print">打印 / 另存为 PDF</button>
       <a class="btn btn-primary" href="/resume.pdf" download>下载 PDF</a>
