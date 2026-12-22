@@ -436,6 +436,15 @@
     }
   }
 
+  function updateSeasonText(key) {
+    if (!key || !SEASON_NAMES[key]) return;
+    var label = SEASON_NAMES[key] + '季 · ' + (SEASON_PHRASES[key] || '');
+    var nodes = document.querySelectorAll('[data-season-text]');
+    for (var i = 0; i < nodes.length; i++) nodes[i].textContent = label;
+    var dots = document.querySelectorAll('[data-season-dot]');
+    for (var j = 0; j < dots.length; j++) dots[j].setAttribute('data-season-dot', key);
+  }
+
   function applyWeather(data) {
     if (!data) return;
     if (data.season && data.season.key) state.season = data.season.key;
@@ -446,6 +455,7 @@
       effect = state.season === 'winter' ? 'snow' : state.season === 'spring' ? 'clear' : state.season === 'summer' ? 'clear' : 'clear';
     }
     setEffect(effect, data.season && data.season.key, data.isDay);
+    updateSeasonText(data.season && data.season.key);
     updateChip(Object.assign({}, data, { effect: effect }));
   }
 
@@ -480,27 +490,77 @@
     return null;
   }
 
-  if (locateBtn) {
-    locateBtn.addEventListener('click', function () {
-      if (!navigator.geolocation) {
-        if (descEl) descEl.textContent = '浏览器不支持定位';
+  var GEO_ASKED_KEY = 'weather:geo-asked';
+
+  function savePosition(position) {
+    var coords = { lat: position.coords.latitude, lon: position.coords.longitude, at: Date.now() };
+    try { localStorage.setItem('weather:coords', JSON.stringify(coords)); } catch (error) { /* ignore */ }
+    fetchWeather(coords);
+  }
+
+  function getPosition(onSuccess, onFailure, silent) {
+    if (!navigator.geolocation) {
+      if (!silent && descEl) descEl.textContent = '浏览器不支持定位';
+      onFailure();
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      onSuccess,
+      function (error) {
+        if (!silent && descEl) descEl.textContent = error && error.code === 1 ? '已拒绝定位授权，显示默认城市' : '定位失败，显示默认城市';
+        onFailure();
+      },
+      { timeout: 9000, maximumAge: 30 * 60 * 1000 }
+    );
+  }
+
+  /**
+   * 首次访问自动定位：已授权则静默定位；未授权时每个会话最多询问一次；
+   * 拒绝后直接用站点默认城市，不反复打扰访客。
+   */
+  function autoLocate() {
+    var asked = false;
+    try { asked = sessionStorage.getItem(GEO_ASKED_KEY) === '1'; } catch (error) { asked = false; }
+
+    function askOnce() {
+      if (asked) {
+        fetchWeather();
         return;
       }
+      try { sessionStorage.setItem(GEO_ASKED_KEY, '1'); } catch (error) { /* ignore */ }
+      getPosition(savePosition, function () { fetchWeather(); }, true);
+    }
+
+    if (!navigator.permissions || !navigator.permissions.query) {
+      askOnce();
+      return;
+    }
+
+    navigator.permissions.query({ name: 'geolocation' }).then(function (status) {
+      if (status.state === 'granted') {
+        getPosition(savePosition, function () { fetchWeather(); }, true);
+      } else if (status.state === 'prompt') {
+        askOnce();
+      } else {
+        fetchWeather();
+      }
+    }).catch(askOnce);
+  }
+
+  if (locateBtn) {
+    locateBtn.addEventListener('click', function () {
       locateBtn.classList.add('is-loading');
       if (descEl) descEl.textContent = '定位中…';
-      navigator.geolocation.getCurrentPosition(
+      getPosition(
         function (position) {
           locateBtn.classList.remove('is-loading');
-          var coords = { lat: position.coords.latitude, lon: position.coords.longitude, at: Date.now() };
-          try { localStorage.setItem('weather:coords', JSON.stringify(coords)); } catch (error) { /* ignore */ }
-          fetchWeather(coords);
+          savePosition(position);
         },
         function () {
           locateBtn.classList.remove('is-loading');
-          if (descEl) descEl.textContent = '定位失败，显示默认城市';
           fetchWeather();
         },
-        { timeout: 8000, maximumAge: 10 * 60 * 1000 }
+        false
       );
     });
   }
@@ -520,7 +580,7 @@
   start();
 
   // 效果预览：网址后加 ?season=spring&weather=rain&tod=night 可强制查看指定季节/天气
-  (function previewFromQuery() {
+  var previewed = (function previewFromQuery() {
     var params = new URLSearchParams(window.location.search);
     var season = params.get('season');
     var weather = params.get('weather');
@@ -531,13 +591,17 @@
     var isDay = params.get('tod') !== 'night';
     var finalSeason = season || state.season;
     setEffect(weather || (finalSeason === 'winter' ? 'snow' : 'clear'), season, isDay);
-    var textEl = document.querySelector('[data-season-text]');
-    var dotEl = document.querySelector('[data-season-dot]');
-    if (textEl) textEl.textContent = SEASON_NAMES[finalSeason] + '季 · ' + (SEASON_PHRASES[finalSeason] || '');
-    if (dotEl) dotEl.setAttribute('data-season-dot', finalSeason);
+    updateSeasonText(finalSeason);
     if (descEl) descEl.textContent = (season ? SEASON_NAMES[season] + '季' : '') + '效果预览';
     if (iconEl) iconEl.textContent = ICONS[weather || 'clear'] || '☁';
     if (tempEl) tempEl.textContent = '--°';
     return true;
-  })() || fetchWeather(readCoords());
+  })();
+
+  // 没有强制预览时：先用缓存坐标，其次自动定位，最后回落到站点默认城市
+  if (!previewed) {
+    var savedCoords = readCoords();
+    if (savedCoords) fetchWeather(savedCoords);
+    else autoLocate();
+  }
 })();
