@@ -58,7 +58,8 @@ async function bootstrap() {
       setHeaders(res, filePath) {
         res.setHeader('X-Content-Type-Options', 'nosniff');
         if (/\.pdf$/i.test(filePath)) {
-          res.setHeader('Content-Disposition', 'inline; filename="resume.pdf"');
+          res.setHeader('Cache-Control', 'no-store, max-age=0');
+          res.setHeader('Content-Disposition', `inline; filename="${path.basename(filePath)}"`);
         }
       },
     })

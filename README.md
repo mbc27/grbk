@@ -210,6 +210,6 @@ Render 免费实例的文件系统是**临时的**：重启、重新部署都会
 ## 十三、隐私与授权须知
 
 - 仓库内所有人物信息（姓名、邮箱、电话、院校、公司、履历）均为**虚构示例**，用于演示后台可编辑能力，请勿直接当作真实简历使用。
-- 简历 PDF 由 `docs/resume-source.html` 生成，小程序码为演示素材；替换时把同名文件覆盖到 `public/files/resume.pdf` 与 `public/images/wechat-qrcode.png` 即可。
+- 简历 PDF 由 `docs/resume-source.html` 生成，小程序码为演示素材；替换时把新文件覆盖到 `public/files/resume-xingcheng.pdf` 与 `public/images/wechat-qrcode.png` 即可。
 - 开源前建议自查：`git log` 历史、`docs/previews/` 截图、`data/`（已在 `.gitignore` 中）、以及任何上传过的图片，确认不含真实个人信息。
 - 若曾把真实信息提交进公开仓库，仅改文件不够，必须重写历史或重建仓库；本仓库已采用「单条全新提交 + 强推」的方式清理过历史。
