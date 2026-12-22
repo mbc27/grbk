@@ -1,0 +1,153 @@
+<%- include('partials/start', { pageClass: 'home' }) %>
+
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <p class="eyebrow" data-season-eyebrow><span class="season-dot" data-season-dot="<%= season.key %>"></span><span data-season-text><%= season.name %>季 · <%= season.phrase %></span></p>
+      <h1 class="hero-title">
+        <span class="hero-greeting"><%= content.hero.greeting %></span>
+        <span class="hero-name"><%= content.hero.headline %></span>
+      </h1>
+      <p class="hero-role"><%= content.hero.subheadline %></p>
+      <p class="hero-desc"><%= content.hero.description %></p>
+
+      <div class="hero-actions">
+        <% if (content.hero.primaryCta.href) { %>
+        <a class="btn btn-primary" href="<%= content.hero.primaryCta.href %>">
+          <%= content.hero.primaryCta.label || '查看作品' %>
+          <span aria-hidden="true">→</span>
+        </a>
+        <% } %>
+        <% if (content.hero.secondaryCta.href) { %>
+        <a class="btn btn-ghost" href="<%= content.hero.secondaryCta.href %>"><%= content.hero.secondaryCta.label || '联系我' %></a>
+        <% } %>
+      </div>
+
+      <ul class="hero-tags" aria-label="核心技能">
+        <% content.skills.cloud.slice(0, 6).forEach(function (skill) { %>
+        <li><%= skill %></li>
+        <% }); %>
+      </ul>
+    </div>
+
+    <aside class="profile-card" aria-label="个人信息卡">
+      <div class="profile-head">
+        <div class="avatar" aria-hidden="true">
+          <% if (profile.avatarUrl) { %>
+          <img src="<%= profile.avatarUrl %>" alt="<%= profile.name %> 的头像" loading="lazy">
+          <% } else { %>
+          <span><%= profile.name.slice(-2) %></span>
+          <% } %>
+        </div>
+        <div>
+          <h2><%= profile.name %></h2>
+          <p class="profile-en"><%= profile.englishName %></p>
+        </div>
+      </div>
+      <p class="profile-role"><%= profile.role %><span>·</span><%= profile.tagline %></p>
+
+      <dl class="profile-meta">
+        <div><dt>所在地</dt><dd><%= profile.location %></dd></div>
+        <div><dt>邮箱</dt><dd><a href="mailto:<%= profile.email %>"><%= profile.email %></a></dd></div>
+        <% if (profile.availability) { %>
+        <div><dt>状态</dt><dd class="status-ok"><span class="pulse-dot" aria-hidden="true"></span><%= profile.availability %></dd></div>
+        <% } %>
+      </dl>
+
+      <a class="btn btn-soft btn-block" href="<%= profile.resumeUrl %>" download>下载简历 PDF</a>
+    </aside>
+  </div>
+
+  <% if (content.hero.stats.length) { %>
+  <div class="container">
+    <dl class="stats">
+      <% content.hero.stats.forEach(function (stat) { %>
+      <div class="stat">
+        <dt><%= stat.label %></dt>
+        <dd><%= stat.value %></dd>
+      </div>
+      <% }); %>
+    </dl>
+  </div>
+  <% } %>
+</section>
+
+<section class="section">
+  <div class="container">
+    <header class="section-head">
+      <div>
+        <p class="eyebrow">Projects</p>
+        <h2>精选项目</h2>
+      </div>
+      <a class="link-more" href="/portfolio">全部作品 <span aria-hidden="true">→</span></a>
+    </header>
+
+    <div class="project-grid">
+      <% projects.forEach(function (project) { %>
+      <article class="project-card">
+        <div class="project-cover cat-<%= project.category %>">
+          <% if (project.cover) { %>
+          <img src="<%= project.cover %>" alt="<%= project.title %>" loading="lazy">
+          <% } else { %>
+          <span class="cover-letter" aria-hidden="true"><%= project.title.slice(0, 1) %></span>
+          <% } %>
+          <span class="cover-badge"><%= project.category === 'dev' ? '软件开发' : project.category === 'ops' ? '系统运维' : project.category === 'data' ? '数据处理' : '其他' %></span>
+        </div>
+        <div class="project-body">
+          <h3><%= project.title %></h3>
+          <p><%= project.summary %></p>
+          <ul class="tag-list">
+            <% project.tags.forEach(function (tag) { %><li><%= tag %></li><% }); %>
+          </ul>
+        </div>
+      </article>
+      <% }); %>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <header class="section-head">
+      <div>
+        <p class="eyebrow">Notes</p>
+        <h2>最新文章</h2>
+      </div>
+      <a class="link-more" href="/blog">全部文章 <span aria-hidden="true">→</span></a>
+    </header>
+
+    <% if (!posts.length) { %>
+    <p class="empty-state">还没有发布文章，去后台添加第一篇吧。</p>
+    <% } else { %>
+    <div class="post-grid">
+      <% posts.forEach(function (post) { %>
+      <article class="post-card">
+        <div class="post-card-meta">
+          <span class="chip"><%= post.category %></span>
+          <time datetime="<%= post.date %>"><%= formatDate(post.date) %></time>
+          <span><%= post.readTime %> 分钟</span>
+        </div>
+        <h3><a href="/blog/<%= post.slug %>"><%= post.title %></a></h3>
+        <p><%= post.excerpt %></p>
+        <a class="link-more" href="/blog/<%= post.slug %>">阅读全文 <span aria-hidden="true">→</span></a>
+      </article>
+      <% }); %>
+    </div>
+    <% } %>
+  </div>
+</section>
+
+<section class="cta-band">
+  <div class="container cta-inner">
+    <div>
+      <h2>找一个能把系统扛住的运维？</h2>
+      <p>服务器交付、网络排障、系统加固，也写得了前后端。欢迎聊聊。</p>
+    </div>
+    <div class="cta-actions">
+      <a class="btn btn-primary" href="/contact">联系我</a>
+      <a class="btn btn-ghost" href="/about">了解更多</a>
+    </div>
+  </div>
+</section>
+
+<%- include('partials/end') %>

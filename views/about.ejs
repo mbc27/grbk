@@ -1,0 +1,127 @@
+<%- include('partials/start', { pageClass: 'about' }) %>
+
+<section class="page-hero">
+  <div class="container page-hero-inner">
+    <div>
+      <p class="eyebrow">About me</p>
+      <h1>关于我</h1>
+      <p class="page-lead"><%= profile.tagline %> · <%= profile.location %></p>
+    </div>
+    <a class="btn btn-soft" href="<%= profile.resumeUrl %>" download>下载简历 PDF</a>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container about-layout">
+    <div class="about-main">
+      <article class="card prose">
+        <h2>个人简介</h2>
+        <% content.profile.summary.forEach(function (paragraph) { %>
+        <p><%= paragraph %></p>
+        <% }); %>
+      </article>
+
+      <section class="block">
+        <header class="section-head">
+          <div>
+            <p class="eyebrow">Experience</p>
+            <h2>工作与实习经历</h2>
+          </div>
+        </header>
+        <ol class="timeline">
+          <% content.experiences.forEach(function (item) { %>
+          <li class="timeline-item">
+            <span class="timeline-dot" aria-hidden="true"></span>
+            <div class="timeline-card">
+              <div class="timeline-top">
+                <span class="timeline-period"><%= item.period %></span>
+                <% if (item.type) { %><span class="chip chip-soft"><%= item.type %></span><% } %>
+              </div>
+              <h3><%= item.role %><% if (item.company) { %><span class="at">@</span><%= item.company %><% } %></h3>
+              <% if (item.highlights.length) { %>
+              <ul class="bullet-list">
+                <% item.highlights.forEach(function (point) { %><li><%= point %></li><% }); %>
+              </ul>
+              <% } %>
+            </div>
+          </li>
+          <% }); %>
+        </ol>
+      </section>
+
+      <% if (content.practice.length) { %>
+      <section class="block">
+        <header class="section-head">
+          <div>
+            <p class="eyebrow">Practice</p>
+            <h2>社会实践</h2>
+          </div>
+        </header>
+        <ol class="timeline">
+          <% content.practice.forEach(function (item) { %>
+          <li class="timeline-item">
+            <span class="timeline-dot" aria-hidden="true"></span>
+            <div class="timeline-card">
+              <span class="timeline-period"><%= item.period %></span>
+              <h3><%= item.role %><% if (item.company) { %><span class="at">@</span><%= item.company %><% } %></h3>
+              <ul class="bullet-list">
+                <% item.highlights.forEach(function (point) { %><li><%= point %></li><% }); %>
+              </ul>
+            </div>
+          </li>
+          <% }); %>
+        </ol>
+      </section>
+      <% } %>
+
+      <section class="block">
+        <header class="section-head">
+          <div>
+            <p class="eyebrow">Education</p>
+            <h2>教育背景</h2>
+          </div>
+        </header>
+        <div class="edu-grid">
+          <% content.education.forEach(function (item) { %>
+          <article class="card edu-card">
+            <span class="timeline-period"><%= item.period %></span>
+            <h3><%= item.degree %></h3>
+            <p class="edu-school"><%= item.school %></p>
+            <ul class="bullet-list">
+              <% item.highlights.forEach(function (point) { %><li><%= point %></li><% }); %>
+            </ul>
+          </article>
+          <% }); %>
+        </div>
+      </section>
+    </div>
+
+    <aside class="about-side">
+      <section class="card side-card">
+        <h2>技能清单</h2>
+        <% content.skills.groups.forEach(function (group) { %>
+        <div class="skill-group">
+          <h3><%= group.title %></h3>
+          <ul class="tag-list">
+            <% group.items.forEach(function (item) { %><li><%= item %></li><% }); %>
+          </ul>
+        </div>
+        <% }); %>
+      </section>
+
+      <section class="card side-card">
+        <h2>快速了解</h2>
+        <dl class="fact-list">
+          <div><dt>求职方向</dt><dd><%= profile.role %></dd></div>
+          <div><dt>所在地</dt><dd><%= profile.location %></dd></div>
+          <div><dt>邮箱</dt><dd><a href="mailto:<%= profile.email %>"><%= profile.email %></a></dd></div>
+          <% if (profile.phone) { %><div><dt>电话</dt><dd><%= profile.phone %></dd></div><% } %>
+          <% if (profile.github) { %><div><dt>GitHub</dt><dd><a href="<%= profile.github %>" target="_blank" rel="noopener noreferrer">mbc27</a></dd></div><% } %>
+        </dl>
+        <a class="btn btn-primary btn-block" href="/contact">和我聊聊</a>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<%- include('partials/end') %>

@@ -1,0 +1,75 @@
+<%- include('partials/start', { pageClass: 'blog' }) %>
+
+<section class="page-hero">
+  <div class="container page-hero-inner">
+    <div>
+      <p class="eyebrow">Notes</p>
+      <h1>技术博客</h1>
+      <p class="page-lead">共 <strong><%= total %></strong> 篇文章，记录运维、网络、开发与数据处理的实践。</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container blog-layout">
+    <div class="blog-main">
+      <% if (keyword || activeCategory) { %>
+      <div class="filter-summary">
+        <span>筛选：<% if (activeCategory) { %><%= activeCategory %><% } %><% if (keyword) { %> “<%= keyword %>”<% } %></span>
+        <a class="link-more" href="/blog">清除筛选</a>
+      </div>
+      <% } %>
+
+      <% if (!posts.length) { %>
+      <p class="empty-state">没有找到匹配的文章，换个关键词试试。</p>
+      <% } %>
+
+      <div class="post-list">
+        <% posts.forEach(function (post) { %>
+        <article class="post-item">
+          <div class="post-card-meta">
+            <span class="chip"><%= post.category %></span>
+            <time datetime="<%= post.date %>"><%= formatDate(post.date) %></time>
+            <span><%= post.readTime %> 分钟阅读</span>
+          </div>
+          <h2><a href="/blog/<%= post.slug %>"><%= post.title %></a></h2>
+          <p><%= post.excerpt %></p>
+          <a class="link-more" href="/blog/<%= post.slug %>">阅读全文 <span aria-hidden="true">→</span></a>
+        </article>
+        <% }); %>
+      </div>
+    </div>
+
+    <aside class="blog-side">
+      <section class="card side-card">
+        <h2>搜索</h2>
+        <form class="search-form" action="/blog" method="get" role="search">
+          <input type="search" name="q" value="<%= keyword %>" placeholder="输入关键词…" maxlength="40" aria-label="搜索文章">
+          <% if (activeCategory) { %><input type="hidden" name="category" value="<%= activeCategory %>"><% } %>
+          <button class="btn btn-soft" type="submit">搜索</button>
+        </form>
+      </section>
+
+      <section class="card side-card">
+        <h2>分类</h2>
+        <ul class="category-list">
+          <li><a href="/blog" class="<%= !activeCategory ? 'is-active' : '' %>">全部文章 <span><%= total %></span></a></li>
+          <% categories.forEach(function (item) { %>
+          <li><a href="/blog?category=<%= encodeURIComponent(item.name) %>" class="<%= activeCategory === item.name ? 'is-active' : '' %>"><%= item.name %> <span><%= item.count %></span></a></li>
+          <% }); %>
+        </ul>
+      </section>
+
+      <section class="card side-card">
+        <h2>近期文章</h2>
+        <ul class="recent-list">
+          <% recent.forEach(function (item) { %>
+          <li><a href="/blog/<%= item.slug %>"><%= item.title %></a><time datetime="<%= item.date %>"><%= formatDate(item.date) %></time></li>
+          <% }); %>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<%- include('partials/end') %>

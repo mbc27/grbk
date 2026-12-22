@@ -1,0 +1,251 @@
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const config = require('./config');
+const seedContent = require('./seed-data');
+const { validateContent } = require('./validate');
+
+const MAX_MESSAGES = 500;
+
+function now() {
+  return new Date().toISOString();
+}
+
+function sha256(value) {
+  return crypto.createHash('sha256').update(String(value)).digest('hex');
+}
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function emptyData() {
+  const content = clone(seedContent);
+  return {
+    version: 2,
+    content,
+    auth: null,
+    sessions: {},
+    messages: [],
+    meta: { createdAt: now(), updatedAt: now() },
+  };
+}
+
+class Store {
+  constructor() {
+    this.file = config.STORE_FILE;
+    this.data = null;
+  }
+
+  init() {
+    fs.mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o750 });
+    if (fs.existsSync(this.file)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(this.file, 'utf8'));
+        this.data = this.migrate(parsed);
+      } catch (error) {
+        const backup = `${this.file}.corrupt-${Date.now()}`;
+        try {
+          fs.renameSync(this.file, backup);
+        } catch (_) {
+          /* 备份失败也继续，保证服务可用 */
+        }
+        console.error(`[store] 数据文件损坏，已备份到 ${backup}，将重建默认内容：`, error.message);
+        this.data = emptyData();
+        this.persist();
+      }
+    } else {
+      this.data = emptyData();
+      this.persist();
+    }
+    this.purgeSessions();
+    return this;
+  }
+
+  migrate(raw) {
+    const data = Object.assign(emptyData(), raw || {});
+    data.meta = Object.assign({ createdAt: now(), updatedAt: now() }, raw && raw.meta);
+    data.sessions = raw && typeof raw.sessions === 'object' && raw.sessions ? raw.sessions : {};
+    data.messages = Array.isArray(raw && raw.messages) ? raw.messages.slice(0, MAX_MESSAGES) : [];
+    // 用当前 seed 中的新增字段补齐旧数据，避免升级后页面缺字段
+    data.content = deepMerge(clone(seedContent), raw && raw.content ? raw.content : {});
+    return data;
+  }
+
+  persist() {
+    const tmp = `${this.file}.${process.pid}.tmp`;
+    const payload = JSON.stringify(this.data);
+    fs.writeFileSync(tmp, payload, { mode: 0o600 });
+    fs.renameSync(tmp, this.file);
+  }
+
+  get content() {
+    return this.data.content;
+  }
+
+  saveContent(rawContent) {
+    const normalized = validateContent(rawContent);
+    this.data.content = normalized;
+    this.data.meta.updatedAt = now();
+    this.persist();
+    return normalized;
+  }
+
+  /* ---------------- 管理员凭证 ---------------- */
+
+  get auth() {
+    return this.data.auth;
+  }
+
+  setPasswordHash(hash) {
+    this.data.auth = { hash, updatedAt: now() };
+    this.persist();
+  }
+
+  /* ---------------- 会话 ---------------- */
+
+  createSession({ ip, userAgent, csrf }) {
+    const token = crypto.randomBytes(32).toString('base64url');
+    const id = sha256(token);
+    const createdAt = Date.now();
+    this.data.sessions[id] = {
+      csrf,
+      ip: ip || '',
+      userAgent: String(userAgent || '').slice(0, 200),
+      createdAt,
+      lastSeen: createdAt,
+    };
+    this.cleanupSessions();
+    this.persist();
+    return { token, csrf };
+  }
+
+  getSession(token) {
+    if (!token || typeof token !== 'string') return null;
+    const id = sha256(token);
+    const session = this.data.sessions[id];
+    if (!session) return null;
+    const age = Date.now() - session.createdAt;
+    const idle = Date.now() - session.lastSeen;
+    if (age > config.SESSION_ABSOLUTE_MS || idle > config.SESSION_IDLE_MS) {
+      delete this.data.sessions[id];
+      this.persist();
+      return null;
+    }
+    // 降低写盘频率：每 5 分钟才刷新一次 lastSeen
+    if (idle > 5 * 60 * 1000) {
+      session.lastSeen = Date.now();
+      this.persist();
+    }
+    return { id, ...session };
+  }
+
+  destroySession(token) {
+    if (!token) return;
+    const id = sha256(token);
+    if (this.data.sessions[id]) {
+      delete this.data.sessions[id];
+      this.persist();
+    }
+  }
+
+  destroyAllSessions() {
+    this.data.sessions = {};
+    this.persist();
+  }
+
+  cleanupSessions() {
+    const timestamp = Date.now();
+    let changed = false;
+    for (const [id, session] of Object.entries(this.data.sessions)) {
+      const expired =
+        timestamp - session.createdAt > config.SESSION_ABSOLUTE_MS ||
+        timestamp - session.lastSeen > config.SESSION_IDLE_MS;
+      if (expired) {
+        delete this.data.sessions[id];
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  purgeSessions() {
+    if (this.cleanupSessions()) this.persist();
+    const timer = setInterval(() => {
+      if (this.cleanupSessions()) this.persist();
+    }, 15 * 60 * 1000);
+    if (typeof timer.unref === 'function') timer.unref();
+  }
+
+  /* ---------------- 留言 ---------------- */
+
+  listMessages({ approvedOnly = true } = {}) {
+    return this.data.messages
+      .filter((item) => (approvedOnly ? item.approved : true))
+      .slice()
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  }
+
+  addMessage({ name, message, ipHash }) {
+    const item = {
+      id: crypto.randomBytes(9).toString('hex'),
+      name,
+      message,
+      approved: false,
+      createdAt: now(),
+      ipHash: ipHash || '',
+    };
+    this.data.messages.unshift(item);
+    if (this.data.messages.length > MAX_MESSAGES) {
+      this.data.messages = this.data.messages.slice(0, MAX_MESSAGES);
+    }
+    this.persist();
+    return item;
+  }
+
+  setMessageApproval(id, approved) {
+    const item = this.data.messages.find((message) => message.id === id);
+    if (!item) return null;
+    item.approved = Boolean(approved);
+    this.persist();
+    return item;
+  }
+
+  deleteMessage(id) {
+    const before = this.data.messages.length;
+    this.data.messages = this.data.messages.filter((message) => message.id !== id);
+    if (this.data.messages.length !== before) {
+      this.persist();
+      return true;
+    }
+    return false;
+  }
+
+  exportData() {
+    return {
+      exportedAt: now(),
+      content: this.data.content,
+      messages: this.data.messages,
+    };
+  }
+}
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function deepMerge(target, source) {
+  if (!isPlainObject(source)) return target;
+  for (const [key, value] of Object.entries(source)) {
+    if (isPlainObject(value) && isPlainObject(target[key])) {
+      target[key] = deepMerge(target[key], value);
+    } else if (value !== undefined) {
+      target[key] = value;
+    }
+  }
+  return target;
+}
+
+module.exports = { Store, sha256, deepMerge };

@@ -1,0 +1,70 @@
+<%- include('partials/start', { pageClass: 'post' }) %>
+
+<article class="section article-section">
+  <div class="container article-layout">
+    <div class="article-main">
+      <nav class="breadcrumb" aria-label="面包屑">
+        <a href="/blog">博客</a>
+        <span aria-hidden="true">/</span>
+        <span><%= post.category %></span>
+      </nav>
+
+      <header class="article-head">
+        <div class="post-card-meta">
+          <span class="chip"><%= post.category %></span>
+          <time datetime="<%= post.date %>"><%= formatDate(post.date) %></time>
+          <span><%= post.readTime %> 分钟阅读</span>
+        </div>
+        <h1><%= post.title %></h1>
+        <% if (post.excerpt) { %><p class="article-excerpt"><%= post.excerpt %></p><% } %>
+      </header>
+
+      <div class="prose article-body">
+        <%- html %>
+      </div>
+
+      <nav class="post-nav" aria-label="文章导航">
+        <% if (prev) { %>
+        <a class="post-nav-item" href="/blog/<%= prev.slug %>">
+          <span>上一篇</span>
+          <strong><%= prev.title %></strong>
+        </a>
+        <% } else { %><span></span><% } %>
+        <% if (next) { %>
+        <a class="post-nav-item is-right" href="/blog/<%= next.slug %>">
+          <span>下一篇</span>
+          <strong><%= next.title %></strong>
+        </a>
+        <% } %>
+      </nav>
+
+      <p class="article-back"><a class="link-more" href="/blog">← 返回文章列表</a></p>
+    </div>
+
+    <aside class="article-side">
+      <section class="card side-card">
+        <h2>关于作者</h2>
+        <div class="author-card">
+          <div class="avatar avatar-sm" aria-hidden="true"><span><%= profile.name.slice(-2) %></span></div>
+          <div>
+            <strong><%= profile.name %></strong>
+            <p><%= profile.role %></p>
+          </div>
+        </div>
+        <p class="author-note"><%= profile.tagline %></p>
+        <a class="btn btn-soft btn-block" href="/about">了解更多</a>
+      </section>
+
+      <section class="card side-card">
+        <h2>近期文章</h2>
+        <ul class="recent-list">
+          <% recent.forEach(function (item) { %>
+          <li><a href="/blog/<%= item.slug %>"><%= item.title %></a><time datetime="<%= item.date %>"><%= formatDate(item.date) %></time></li>
+          <% }); %>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</article>
+
+<%- include('partials/end') %>

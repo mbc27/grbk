@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-season="winter">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · 星成圣耀个人网站</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#070f1c">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="page-admin">
+  <main class="login-page">
+    <section class="login-card">
+      <div class="login-head">
+        <span class="brand-mark">马</span>
+        <h1>内容管理后台</h1>
+        <p>登录后可维护简历、项目与文章</p>
+      </div>
+
+      <% if (error) { %><p class="alert alert-error" role="alert"><%= error %></p><% } %>
+      <% if (notice) { %><p class="alert alert-info"><%= notice %></p><% } %>
+      <% if (!adminEnabled) { %>
+      <p class="alert alert-info">尚未配置管理员密码。请在部署平台的环境变量中设置 <strong>ADMIN_PASSWORD</strong> 后重新部署。</p>
+      <% } %>
+
+      <form class="login-form" action="/admin/login" method="post" autocomplete="on">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="field">
+          <label for="username">用户名</label>
+          <input id="username" name="username" type="text" value="<%= username %>" required maxlength="60" autocomplete="username" <%= adminEnabled ? '' : 'disabled' %>>
+        </div>
+        <div class="field">
+          <label for="password">密码</label>
+          <input id="password" name="password" type="password" required maxlength="128" autocomplete="current-password" <%= adminEnabled ? '' : 'disabled' %>>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit" <%= adminEnabled ? '' : 'disabled' %>>登录</button>
+      </form>
+
+      <p class="login-foot"><a href="/">← 返回网站首页</a></p>
+      <p class="login-foot">© <%= year %> 星成圣耀 · 仅限本人使用</p>
+    </section>
+  </main>
+</body>
+</html>

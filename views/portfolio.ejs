@@ -1,0 +1,69 @@
+<%- include('partials/start', { pageClass: 'portfolio' }) %>
+
+<%
+  const categoryMeta = {
+    dev: { label: '软件开发' },
+    ops: { label: '系统运维' },
+    data: { label: '数据处理' },
+    other: { label: '其他' }
+  };
+  const counts = {};
+  content.projects.forEach(function (project) {
+    counts[project.category] = (counts[project.category] || 0) + 1;
+  });
+%>
+
+<section class="page-hero">
+  <div class="container page-hero-inner">
+    <div>
+      <p class="eyebrow">Portfolio</p>
+      <h1>作品集</h1>
+      <p class="page-lead">服务器交付、网络建设、企业系统与数据处理，一共 <strong><%= content.projects.length %></strong> 个项目。</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="filter-bar" id="project-filter" role="group" aria-label="按类别筛选">
+      <button class="filter-btn is-active" type="button" data-filter="all">全部 <span><%= content.projects.length %></span></button>
+      <% ['dev', 'ops', 'data', 'other'].forEach(function (key) { %>
+        <% if (counts[key]) { %>
+        <button class="filter-btn" type="button" data-filter="<%= key %>"><%= categoryMeta[key].label %> <span><%= counts[key] %></span></button>
+        <% } %>
+      <% }); %>
+    </div>
+
+    <div class="project-grid" id="project-grid">
+      <% content.projects.forEach(function (project) { %>
+      <article class="project-card" data-category="<%= project.category %>">
+        <div class="project-cover cat-<%= project.category %>">
+          <% if (project.cover) { %>
+          <img src="<%= project.cover %>" alt="<%= project.title %>" loading="lazy">
+          <% } else { %>
+          <span class="cover-letter" aria-hidden="true"><%= project.title.slice(0, 1) %></span>
+          <% } %>
+          <span class="cover-badge"><%= categoryMeta[project.category] ? categoryMeta[project.category].label : '项目' %></span>
+        </div>
+        <div class="project-body">
+          <h3><%= project.title %></h3>
+          <p><%= project.summary %></p>
+          <ul class="tag-list">
+            <% project.tags.forEach(function (tag) { %><li><%= tag %></li><% }); %>
+          </ul>
+          <% if (project.demoUrl || project.codeUrl) { %>
+          <div class="project-links">
+            <% if (project.demoUrl) { %><a class="link-more" href="<%= project.demoUrl %>" target="_blank" rel="noopener noreferrer">在线预览 <span aria-hidden="true">↗</span></a><% } %>
+            <% if (project.codeUrl) { %><a class="link-more" href="<%= project.codeUrl %>" target="_blank" rel="noopener noreferrer">源码 <span aria-hidden="true">↗</span></a><% } %>
+          </div>
+          <% } %>
+        </div>
+      </article>
+      <% }); %>
+    </div>
+
+    <p class="empty-state" id="project-empty" hidden>该分类下暂时没有项目。</p>
+  </div>
+</section>
+
+<%- include('partials/end') %>

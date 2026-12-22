@@ -1,0 +1,35 @@
+<header class="site-header" id="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-label="<%= site.name %> 首页">
+      <span class="brand-mark"><%= profile.name.slice(0, 1) %></span>
+      <span class="brand-text">
+        <strong><%= site.name %></strong>
+        <small><%= profile.role %></small>
+      </span>
+    </a>
+
+    <nav class="nav-links" id="nav-links" aria-label="主导航">
+      <a href="/" class="<%= currentPath === '/' ? 'is-active' : '' %>">首页</a>
+      <a href="/about" class="<%= currentPath.indexOf('/about') === 0 ? 'is-active' : '' %>">关于</a>
+      <a href="/portfolio" class="<%= currentPath.indexOf('/portfolio') === 0 ? 'is-active' : '' %>">作品集</a>
+      <a href="/blog" class="<%= currentPath.indexOf('/blog') === 0 ? 'is-active' : '' %>">博客</a>
+      <a href="/contact" class="<%= currentPath.indexOf('/contact') === 0 ? 'is-active' : '' %>">联系</a>
+    </nav>
+
+    <div class="header-side">
+      <div class="weather-chip" id="weather-chip" aria-live="polite" title="天气会实时影响页面主题">
+        <span class="weather-icon" id="weather-icon" data-effect="loading" aria-hidden="true">·</span>
+        <span class="weather-meta">
+          <strong id="weather-temp">--°</strong>
+          <small id="weather-desc">获取天气…</small>
+        </span>
+        <button class="weather-locate" id="weather-locate" type="button" title="使用我的位置获取天气" aria-label="使用我的位置获取天气">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm9 3h-2.07A7 7 0 0 0 13 5.07V3h-2v2.07A7 7 0 0 0 5.07 11H3v2h2.07A7 7 0 0 0 11 18.93V21h2v-2.07A7 7 0 0 0 18.93 13H21v-2Zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10Z"/></svg>
+        </button>
+      </div>
+      <button class="nav-toggle" id="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="展开导航">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>

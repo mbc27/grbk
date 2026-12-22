@@ -1,0 +1,824 @@
+/** 内容管理后台：按 schema 渲染表单，集中保存整份内容 JSON */
+(function () {
+  'use strict';
+
+  var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  var csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
+  var state = { content: null, messages: [], meta: null, active: 'profile', dirty: false };
+  var idSeq = 0;
+
+  var navEl = document.getElementById('admin-nav');
+  var panelsEl = document.getElementById('admin-panels');
+  var errorEl = document.getElementById('admin-error');
+  var statusEl = document.getElementById('save-status');
+  var savebarEl = document.getElementById('savebar-status');
+  var titleEl = document.getElementById('panel-title');
+  var toastEl = document.getElementById('toast');
+
+  var CATEGORY_OPTIONS = [
+    { value: 'dev', label: '软件开发' },
+    { value: 'ops', label: '系统运维' },
+    { value: 'data', label: '数据处理' },
+    { value: 'other', label: '其他' }
+  ];
+
+  var PANELS = [
+    {
+      id: 'profile',
+      title: '个人信息',
+      sections: [
+        {
+          title: '基本资料',
+          fields: [
+            { key: 'profile.name', label: '姓名', type: 'text', max: 40 },
+            { key: 'profile.englishName', label: '英文名 / 拼音', type: 'text', max: 60 },
+            { key: 'profile.role', label: '职位', type: 'text', max: 60 },
+            { key: 'profile.tagline', label: '一句话标签', type: 'text', max: 120 },
+            { key: 'profile.summary', label: '个人简介（每行一段）', type: 'lines', rows: 7 },
+            { key: 'profile.location', label: '所在地', type: 'text', max: 60 },
+            { key: 'profile.email', label: '邮箱', type: 'email', max: 120 },
+            { key: 'profile.phone', label: '电话', type: 'text', max: 32 },
+            { key: 'profile.github', label: 'GitHub 链接', type: 'url' },
+            { key: 'profile.avatarUrl', label: '头像图片地址（留空则显示姓名首字）', type: 'url' },
+            { key: 'profile.resumeUrl', label: '简历 PDF 路径', type: 'url' },
+            { key: 'profile.availability', label: '求职状态文案', type: 'text', max: 140 }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'hero',
+      title: '首页首屏',
+      sections: [
+        {
+          title: '主视觉文案',
+          fields: [
+            { key: 'hero.greeting', label: '问候语', type: 'text', max: 24 },
+            { key: 'hero.headline', label: '主标题（姓名）', type: 'text', max: 40 },
+            { key: 'hero.subheadline', label: '副标题', type: 'text', max: 90 },
+            { key: 'hero.description', label: '描述', type: 'textarea', rows: 3, max: 320 },
+            { key: 'hero.primaryCta.label', label: '主按钮文字', type: 'text', max: 24 },
+            { key: 'hero.primaryCta.href', label: '主按钮链接', type: 'url' },
+            { key: 'hero.secondaryCta.label', label: '次按钮文字', type: 'text', max: 24 },
+            { key: 'hero.secondaryCta.href', label: '次按钮链接', type: 'url' }
+          ]
+        },
+        {
+          title: '数字看板',
+          hint: '最多 4 项，显示在首页首屏下方。',
+          fields: [
+            {
+              key: 'hero.stats',
+              label: '',
+              type: 'repeat',
+              itemTitle: '数据',
+              max: 4,
+              newItem: function () { return { value: '', label: '' }; },
+              fields: [
+                { key: 'value', label: '数值', type: 'text', max: 16 },
+                { key: 'label', label: '说明', type: 'text', max: 40 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'skills',
+      title: '技能',
+      sections: [
+        {
+          title: '首页技能标签',
+          fields: [{ key: 'skills.cloud', label: '标签（每行一个）', type: 'lines', rows: 7 }]
+        },
+        {
+          title: '技能分组',
+          hint: '关于页按分组展示，最多 10 组。',
+          fields: [
+            {
+              key: 'skills.groups',
+              label: '',
+              type: 'repeat',
+              itemTitle: '技能组',
+              max: 10,
+              newItem: function () { return { title: '', items: [] }; },
+              fields: [
+                { key: 'title', label: '分组名称', type: 'text', max: 40 },
+                { key: 'items', label: '技能（每行一个）', type: 'lines', rows: 4 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'experience',
+      title: '工作经历',
+      sections: [
+        {
+          title: '工作 / 实习经历',
+          hint: '按时间倒序排列，最多 12 条。',
+          fields: [
+            {
+              key: 'experiences',
+              label: '',
+              type: 'repeat',
+              itemTitle: '经历',
+              max: 12,
+              newItem: function () { return { period: '', role: '', company: '', type: '', highlights: [] }; },
+              fields: [
+                { key: 'period', label: '时间（如 2024.10 — 2025.02）', type: 'text', max: 40 },
+                { key: 'role', label: '职位', type: 'text', max: 80 },
+                { key: 'company', label: '公司', type: 'text', max: 100 },
+                { key: 'type', label: '类型（全职 / 实习）', type: 'text', max: 20 },
+                { key: 'highlights', label: '工作内容（每行一条）', type: 'lines', rows: 5 }
+              ]
+            }
+          ]
+        },
+        {
+          title: '社会实践',
+          fields: [
+            {
+              key: 'practice',
+              label: '',
+              type: 'repeat',
+              itemTitle: '实践',
+              max: 8,
+              newItem: function () { return { period: '', role: '', company: '', highlights: [] }; },
+              fields: [
+                { key: 'period', label: '时间', type: 'text', max: 40 },
+                { key: 'role', label: '角色', type: 'text', max: 80 },
+                { key: 'company', label: '单位', type: 'text', max: 100 },
+                { key: 'highlights', label: '内容（每行一条）', type: 'lines', rows: 4 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'education',
+      title: '教育背景',
+      sections: [
+        {
+          title: '学历',
+          fields: [
+            {
+              key: 'education',
+              label: '',
+              type: 'repeat',
+              itemTitle: '学历',
+              max: 8,
+              newItem: function () { return { degree: '', school: '', period: '', highlights: [] }; },
+              fields: [
+                { key: 'degree', label: '学历与专业', type: 'text', max: 80 },
+                { key: 'school', label: '学校', type: 'text', max: 100 },
+                { key: 'period', label: '时间', type: 'text', max: 40 },
+                { key: 'highlights', label: '亮点（每行一条）', type: 'lines', rows: 4 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'projects',
+      title: '项目作品',
+      sections: [
+        {
+          title: '项目列表',
+          hint: '留空封面时，会自动使用带分类色的字母封面。',
+          fields: [
+            {
+              key: 'projects',
+              label: '',
+              type: 'repeat',
+              itemTitle: '项目',
+              max: 30,
+              newItem: function () {
+                return { title: '', category: 'dev', summary: '', tags: [], cover: '', demoUrl: '', codeUrl: '', featured: false };
+              },
+              fields: [
+                { key: 'title', label: '项目名称', type: 'text', max: 90 },
+                { key: 'category', label: '分类', type: 'select', options: CATEGORY_OPTIONS },
+                { key: 'summary', label: '项目简介', type: 'textarea', rows: 3, max: 500 },
+                { key: 'tags', label: '技术标签（每行一个）', type: 'lines', rows: 3 },
+                { key: 'cover', label: '封面图片地址（可留空）', type: 'url' },
+                { key: 'demoUrl', label: '在线预览链接', type: 'url' },
+                { key: 'codeUrl', label: '源码链接', type: 'url' },
+                { key: 'featured', label: '在首页精选展示', type: 'checkbox' }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'posts',
+      title: '博客文章',
+      sections: [
+        {
+          title: '文章列表',
+          hint: '正文支持 Markdown：## 标题、- 列表、**加粗**。日期格式 YYYY-MM-DD，链接名留空会自动生成。',
+          fields: [
+            {
+              key: 'posts',
+              label: '',
+              type: 'repeat',
+              itemTitle: '文章',
+              max: 60,
+              newItem: function () {
+                return {
+                  slug: '',
+                  title: '',
+                  date: new Date().toISOString().slice(0, 10),
+                  category: '系统运维',
+                  readTime: 5,
+                  excerpt: '',
+                  body: '',
+                  published: false
+                };
+              },
+              fields: [
+                { key: 'title', label: '标题', type: 'text', max: 120 },
+                { key: 'slug', label: '链接名（英文小写）', type: 'text', max: 80 },
+                { key: 'date', label: '日期', type: 'date' },
+                { key: 'category', label: '分类', type: 'text', max: 30 },
+                { key: 'readTime', label: '阅读时长（分钟）', type: 'number', min: 1, max: 120 },
+                { key: 'excerpt', label: '摘要', type: 'textarea', rows: 2, max: 300 },
+                { key: 'body', label: '正文（Markdown）', type: 'textarea', rows: 12, max: 60000 },
+                { key: 'published', label: '已发布', type: 'checkbox' }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'contact',
+      title: '联系方式',
+      sections: [
+        {
+          title: '联系页信息',
+          fields: [
+            { key: 'contact.intro', label: '开场介绍', type: 'textarea', rows: 3, max: 500 },
+            { key: 'contact.email', label: '邮箱', type: 'email', max: 120 },
+            { key: 'contact.phone', label: '电话', type: 'text', max: 32 },
+            { key: 'contact.location', label: '所在地', type: 'text', max: 60 },
+            { key: 'contact.github', label: 'GitHub', type: 'url' },
+            { key: 'contact.wechatQr', label: '微信二维码图片地址', type: 'url' },
+            { key: 'contact.note', label: '留言提示', type: 'text', max: 240 }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'weather',
+      title: '天气与主题',
+      sections: [
+        {
+          title: '默认天气城市',
+          hint: '页面会按季节自动换色，并根据实时天气显示晴天、雨滴、雪花等效果。经纬度可在高德/谷歌地图查得。',
+          fields: [
+            { key: 'weather.city', label: '城市名称', type: 'text', max: 40 },
+            { key: 'weather.latitude', label: '纬度（-90 ~ 90）', type: 'number', min: -90, max: 90, step: 0.0001 },
+            { key: 'weather.longitude', label: '经度（-180 ~ 180）', type: 'number', min: -180, max: 180, step: 0.0001 },
+            { key: 'weather.timezone', label: '时区', type: 'text', max: 60 }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'site',
+      title: '站点信息',
+      sections: [
+        {
+          title: '站点与 SEO',
+          fields: [
+            { key: 'site.name', label: '站点名称', type: 'text', max: 40 },
+            { key: 'site.title', label: '首页标题', type: 'text', max: 90 },
+            { key: 'site.description', label: '站点描述', type: 'textarea', rows: 2, max: 220 },
+            { key: 'site.keywords', label: '关键词（逗号分隔）', type: 'text', max: 220 },
+            { key: 'site.domain', label: '站点域名（含 https://，用于 sitemap）', type: 'url' },
+            { key: 'site.footerNote', label: '页脚签名', type: 'text', max: 140 },
+            { key: 'site.icp', label: '备案号（可留空）', type: 'text', max: 80 }
+          ]
+        }
+      ]
+    }
+  ];
+
+  /* ---------------- 工具函数 ---------------- */
+
+  function make(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function getValue(path) {
+    return path.split('.').reduce(function (acc, key) {
+      return acc && typeof acc === 'object' ? acc[key] : undefined;
+    }, state.content);
+  }
+
+  function setValue(path, value) {
+    var parts = path.split('.');
+    var last = parts.pop();
+    var target = parts.reduce(function (acc, key) {
+      if (!acc[key] || typeof acc[key] !== 'object') acc[key] = {};
+      return acc[key];
+    }, state.content);
+    target[last] = value;
+  }
+
+  function toast(message, type) {
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.className = 'toast is-visible' + (type ? ' is-' + type : '');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(function () {
+      toastEl.className = 'toast';
+    }, 3600);
+  }
+
+  function markDirty() {
+    state.dirty = true;
+    if (statusEl) statusEl.textContent = '有未保存的修改';
+    if (savebarEl) savebarEl.textContent = '有未保存的修改，请注意保存';
+  }
+
+  function api(path, options) {
+    var opts = options || {};
+    var headers = Object.assign({ accept: 'application/json' }, opts.headers || {});
+    if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    if (opts.method && opts.method !== 'GET') headers['x-csrf-token'] = csrf;
+    return fetch(path, Object.assign({}, opts, { headers: headers, credentials: 'same-origin' })).then(function (response) {
+      if (response.status === 401) {
+        window.location.href = '/admin/login';
+        throw new Error('未登录');
+      }
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        if (!response.ok) {
+          var error = new Error(data.error || ('请求失败 ' + response.status));
+          error.details = data.details;
+          throw error;
+        }
+        return data;
+      });
+    });
+  }
+
+  /* ---------------- 表单渲染 ---------------- */
+
+  function fieldId() {
+    idSeq += 1;
+    return 'f' + idSeq;
+  }
+
+  function renderInput(field, value, onChange) {
+    var id = fieldId();
+
+    if (field.type === 'checkbox') {
+      var checkWrap = make('div', 'checkbox-field');
+      var box = document.createElement('input');
+      box.type = 'checkbox';
+      box.id = id;
+      box.checked = Boolean(value);
+      box.addEventListener('change', function () { onChange(box.checked); markDirty(); });
+      var boxLabel = make('label', null, field.label || '');
+      boxLabel.setAttribute('for', id);
+      checkWrap.appendChild(box);
+      checkWrap.appendChild(boxLabel);
+      return checkWrap;
+    }
+
+    var wrap = make('div', 'form-field');
+    if (field.label) {
+      var label = make('label', null, field.label);
+      label.setAttribute('for', id);
+      wrap.appendChild(label);
+    }
+
+    if (field.type === 'select') {
+      var select = document.createElement('select');
+      select.id = id;
+      (field.options || []).forEach(function (option) {
+        var opt = document.createElement('option');
+        opt.value = option.value;
+        opt.textContent = option.label;
+        select.appendChild(opt);
+      });
+      select.value = value || (field.options && field.options[0] ? field.options[0].value : '');
+      select.addEventListener('change', function () { onChange(select.value); });
+      wrap.appendChild(select);
+      return wrap;
+    }
+
+    var multiline = field.type === 'textarea' || field.type === 'lines';
+    var input = document.createElement(multiline ? 'textarea' : 'input');
+    input.id = id;
+    if (multiline) {
+      input.rows = field.rows || 4;
+    } else {
+      input.type = field.type === 'number' ? 'number' : field.type === 'email' ? 'email' : field.type === 'url' ? 'url' : field.type === 'date' ? 'date' : 'text';
+      if (field.max) input.maxLength = field.max;
+      if (field.min != null) input.min = field.min;
+      if (field.max != null && field.type === 'number') input.max = field.max;
+      if (field.step != null) input.step = field.step;
+    }
+    if (field.max && multiline) input.maxLength = field.max;
+
+    var current = field.type === 'lines' ? (Array.isArray(value) ? value.join('\n') : '') : value == null ? '' : value;
+    input.value = current;
+
+    input.addEventListener('input', function () {
+      var next = input.value;
+      if (field.type === 'lines') {
+        next = next.split('\n').map(function (line) { return line.trim(); }).filter(Boolean);
+      } else if (field.type === 'number') {
+        next = next === '' ? 0 : Number(next);
+      }
+      onChange(next);
+      markDirty();
+    });
+
+    wrap.appendChild(input);
+    return wrap;
+  }
+
+  function renderRepeat(field, value, onChange) {
+    var items = Array.isArray(value) ? value.slice() : [];
+    var wrapper = make('div', 'repeatable');
+
+    function rebuild() {
+      wrapper.textContent = '';
+      if (!items.length) {
+        wrapper.appendChild(make('p', 'admin-empty', '暂无内容，点击下方按钮添加。'));
+      }
+      items.forEach(function (item, index) {
+        var card = make('div', 'repeat-item');
+        var head = make('div', 'repeat-head');
+        head.appendChild(make('span', null, (field.itemTitle || '项目') + ' ' + (index + 1)));
+        var remove = make('button', 'repeat-remove', '删除');
+        remove.type = 'button';
+        remove.addEventListener('click', function () {
+          items.splice(index, 1);
+          onChange(items);
+          markDirty();
+          rebuild();
+        });
+        head.appendChild(remove);
+        card.appendChild(head);
+
+        (field.fields || []).forEach(function (sub) {
+          var subValue = item[sub.key];
+          var node = renderInput(sub, subValue, function (next) {
+            item[sub.key] = next;
+            onChange(items);
+          });
+          card.appendChild(node);
+        });
+
+        wrapper.appendChild(card);
+      });
+
+      if (items.length < (field.max || 50)) {
+        var add = make('button', 'btn btn-soft repeat-add', '+ 添加' + (field.itemTitle || '一项'));
+        add.type = 'button';
+        add.addEventListener('click', function () {
+          items.push(field.newItem ? field.newItem() : {});
+          onChange(items);
+          markDirty();
+          rebuild();
+        });
+        wrapper.appendChild(add);
+      }
+    }
+
+    rebuild();
+    return wrapper;
+  }
+
+  function renderSection(section) {
+    var node = make('section', 'admin-section');
+    node.appendChild(make('h2', null, section.title));
+    if (section.hint) node.appendChild(make('p', 'hint', section.hint));
+    var form = make('div', 'admin-form');
+    (section.fields || []).forEach(function (field) {
+      if (field.type === 'repeat') {
+        form.appendChild(renderRepeat(field, getValue(field.key), function (next) { setValue(field.key, next); }));
+        return;
+      }
+      form.appendChild(renderInput(field, getValue(field.key), function (next) { setValue(field.key, next); }));
+    });
+    node.appendChild(form);
+    return node;
+  }
+
+  /* ---------------- 自定义面板 ---------------- */
+
+  function renderMessagesPanel() {
+    var node = make('section', 'admin-section');
+    node.appendChild(make('h2', null, '访客留言'));
+    node.appendChild(make('p', 'hint', '默认只有审核通过的留言会显示在联系页，最多展示 30 条。'));
+
+    var list = make('div');
+    if (!state.messages.length) {
+      list.appendChild(make('p', 'admin-empty', '还没有收到留言。'));
+    }
+    state.messages.forEach(function (item) {
+      var card = make('div', 'admin-message');
+      var head = make('header');
+      head.appendChild(make('strong', null, item.name));
+      var badge = make('span', 'badge ' + (item.approved ? 'badge-ok' : 'badge-wait'), item.approved ? '已展示' : '待审核');
+      head.appendChild(badge);
+      var time = make('span', null, new Date(item.createdAt).toLocaleString('zh-CN'));
+      head.appendChild(time);
+      card.appendChild(head);
+      card.appendChild(make('p', null, item.message));
+
+      var actions = make('div', 'admin-message-actions');
+      var toggle = make('button', 'btn btn-soft', item.approved ? '取消展示' : '通过审核');
+      toggle.type = 'button';
+      toggle.addEventListener('click', function () {
+        api('/admin/api/messages/' + encodeURIComponent(item.id), {
+          method: 'PATCH',
+          body: JSON.stringify({ approved: !item.approved })
+        }).then(function () {
+          toast(item.approved ? '已取消展示' : '已通过审核', 'ok');
+          loadMessages(true);
+        }).catch(function (error) { toast(error.message, 'error'); });
+      });
+      actions.appendChild(toggle);
+
+      var del = make('button', 'repeat-remove', '删除');
+      del.type = 'button';
+      del.addEventListener('click', function () {
+        if (!window.confirm('确定删除这条留言吗？')) return;
+        api('/admin/api/messages/' + encodeURIComponent(item.id), { method: 'DELETE' })
+          .then(function () {
+            toast('已删除', 'ok');
+            loadMessages(true);
+          })
+          .catch(function (error) { toast(error.message, 'error'); });
+      });
+      actions.appendChild(del);
+      card.appendChild(actions);
+      list.appendChild(card);
+    });
+    node.appendChild(list);
+    return node;
+  }
+
+  function renderAccountPanel() {
+    var node = make('section', 'admin-section');
+    node.appendChild(make('h2', null, '修改密码'));
+    node.appendChild(make('p', 'hint', '密码至少 10 位并包含字母与数字；修改后所有登录状态会失效。'));
+
+    var form = make('form', 'admin-form');
+    var current = renderInput({ label: '当前密码', type: 'password' }, '', function () {});
+    var currentInput = current.querySelector('input');
+    currentInput.type = 'password';
+    currentInput.autocomplete = 'current-password';
+    var next = renderInput({ label: '新密码', type: 'password' }, '', function () {});
+    var nextInput = next.querySelector('input');
+    nextInput.type = 'password';
+    nextInput.autocomplete = 'new-password';
+    var confirm = renderInput({ label: '确认新密码', type: 'password' }, '', function () {});
+    var confirmInput = confirm.querySelector('input');
+    confirmInput.type = 'password';
+    confirmInput.autocomplete = 'new-password';
+
+    var button = make('button', 'btn btn-primary', '更新密码');
+    button.type = 'submit';
+
+    form.appendChild(current);
+    form.appendChild(next);
+    form.appendChild(confirm);
+    form.appendChild(button);
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (nextInput.value !== confirmInput.value) {
+        toast('两次输入的新密码不一致', 'error');
+        return;
+      }
+      button.disabled = true;
+      api('/admin/api/password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: currentInput.value, newPassword: nextInput.value })
+      }).then(function () {
+        toast('密码已更新，请重新登录', 'ok');
+        setTimeout(function () { window.location.href = '/admin/login'; }, 1200);
+      }).catch(function (error) {
+        toast(error.message, 'error');
+        button.disabled = false;
+      });
+    });
+    node.appendChild(form);
+    return node;
+  }
+
+  function renderDataPanel() {
+    var node = make('section', 'admin-section');
+    node.appendChild(make('h2', null, '数据备份与恢复'));
+    node.appendChild(make('p', 'hint', '免费部署平台重启后本地文件可能被重置，建议定期导出 JSON 备份。'));
+
+    var actions = make('div', 'admin-actions');
+    var exportLink = make('a', 'btn btn-soft', '导出全部内容');
+    exportLink.href = '/admin/api/export';
+    actions.appendChild(exportLink);
+    node.appendChild(actions);
+
+    var importWrap = make('div', 'admin-form');
+    var label = make('label', null, '导入 JSON 文件（导入后需点击「保存全部修改」）');
+    var file = document.createElement('input');
+    file.type = 'file';
+    file.accept = 'application/json,.json';
+    file.addEventListener('change', function () {
+      var selected = file.files && file.files[0];
+      if (!selected) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        try {
+          var parsed = JSON.parse(String(reader.result));
+          var content = parsed.content || parsed;
+          if (!content || !content.profile || !content.site) throw new Error('文件结构不正确');
+          state.content = content;
+          markDirty();
+          renderAll();
+          toast('已导入，请检查后保存', 'ok');
+        } catch (error) {
+          toast('导入失败：' + error.message, 'error');
+        }
+      };
+      reader.readAsText(selected);
+    });
+    importWrap.appendChild(label);
+    importWrap.appendChild(file);
+    node.appendChild(importWrap);
+    return node;
+  }
+
+  /* ---------------- 渲染与交互 ---------------- */
+
+  function renderNav() {
+    navEl.textContent = '';
+    PANELS.forEach(function (panel) {
+      var button = make('button', state.active === panel.id ? 'is-active' : '', panel.title);
+      button.type = 'button';
+      button.addEventListener('click', function () {
+        state.active = panel.id;
+        renderNav();
+        renderPanels();
+      });
+      navEl.appendChild(button);
+    });
+    var msgButton = make('button', state.active === 'messages' ? 'is-active' : '', '留言管理');
+    msgButton.type = 'button';
+    msgButton.addEventListener('click', function () {
+      state.active = 'messages';
+      renderNav();
+      renderPanels();
+    });
+    navEl.appendChild(msgButton);
+
+    var accountButton = make('button', state.active === 'account' ? 'is-active' : '', '修改密码');
+    accountButton.type = 'button';
+    accountButton.addEventListener('click', function () {
+      state.active = 'account';
+      renderNav();
+      renderPanels();
+    });
+    navEl.appendChild(accountButton);
+
+    var dataButton = make('button', state.active === 'data' ? 'is-active' : '', '数据备份');
+    dataButton.type = 'button';
+    dataButton.addEventListener('click', function () {
+      state.active = 'data';
+      renderNav();
+      renderPanels();
+    });
+    navEl.appendChild(dataButton);
+  }
+
+  function renderPanels() {
+    panelsEl.textContent = '';
+    var panel = PANELS.filter(function (item) { return item.id === state.active; })[0];
+    if (panel) {
+      if (titleEl) titleEl.textContent = panel.title;
+      panel.sections.forEach(function (section) {
+        panelsEl.appendChild(renderSection(section));
+      });
+      return;
+    }
+    if (state.active === 'messages') {
+      if (titleEl) titleEl.textContent = '留言管理';
+      panelsEl.appendChild(renderMessagesPanel());
+      return;
+    }
+    if (state.active === 'account') {
+      if (titleEl) titleEl.textContent = '账号安全';
+      panelsEl.appendChild(renderAccountPanel());
+      return;
+    }
+    if (state.active === 'data') {
+      if (titleEl) titleEl.textContent = '数据备份';
+      panelsEl.appendChild(renderDataPanel());
+    }
+  }
+
+  function renderAll() {
+    renderNav();
+    renderPanels();
+  }
+
+  function showErrors(details) {
+    errorEl.textContent = '';
+    if (!details || !details.length) return;
+    var box = make('ul', 'admin-error-list');
+    details.slice(0, 20).forEach(function (item) {
+      box.appendChild(make('li', null, item));
+    });
+    errorEl.appendChild(box);
+  }
+
+  function save() {
+    if (!state.content) return;
+    showErrors(null);
+    var buttons = ['save', 'save-bottom'].map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    buttons.forEach(function (button) { button.disabled = true; });
+    api('/admin/api/content', { method: 'PUT', body: JSON.stringify({ content: state.content }) })
+      .then(function (data) {
+        state.content = data.content;
+        state.dirty = false;
+        var stamp = data.meta && data.meta.updatedAt ? new Date(data.meta.updatedAt).toLocaleString('zh-CN') : '';
+        if (statusEl) statusEl.textContent = '已保存 · ' + stamp;
+        if (savebarEl) savebarEl.textContent = '所有修改已保存';
+        toast('保存成功', 'ok');
+        renderAll();
+      })
+      .catch(function (error) {
+        showErrors(error.details || [error.message]);
+        toast(error.message, 'error');
+      })
+      .finally(function () {
+        buttons.forEach(function (button) { button.disabled = false; });
+      });
+  }
+
+  function loadMessages(silent) {
+    return api('/admin/api/messages').then(function (data) {
+      state.messages = data.messages || [];
+      if (state.active === 'messages') renderPanels();
+      if (!silent) toast('留言已刷新', 'ok');
+    }).catch(function (error) {
+      toast(error.message, 'error');
+    });
+  }
+
+  function load() {
+    if (statusEl) statusEl.textContent = '正在读取数据…';
+    api('/admin/api/content')
+      .then(function (data) {
+        state.content = data.content;
+        state.messages = data.messages || [];
+        state.meta = data.meta;
+        state.dirty = false;
+        renderAll();
+        var stamp = data.meta && data.meta.updatedAt ? new Date(data.meta.updatedAt).toLocaleString('zh-CN') : '';
+        if (statusEl) statusEl.textContent = '已载入 · 最后保存 ' + stamp;
+        if (savebarEl) savebarEl.textContent = '改动需点击「保存全部修改」后生效';
+        showErrors(null);
+      })
+      .catch(function (error) {
+        toast(error.message, 'error');
+        panelsEl.textContent = '';
+        panelsEl.appendChild(make('p', 'admin-empty', '加载失败：' + error.message));
+      });
+  }
+
+  document.getElementById('save').addEventListener('click', save);
+  document.getElementById('save-bottom').addEventListener('click', save);
+  document.getElementById('reload').addEventListener('click', function () {
+    if (state.dirty && !window.confirm('有未保存的修改，确定要放弃吗？')) return;
+    load();
+  });
+  document.getElementById('logout').addEventListener('click', function () {
+    api('/admin/logout', { method: 'POST' }).then(function () {
+      window.location.href = '/admin/login';
+    }).catch(function () {
+      window.location.href = '/admin/login';
+    });
+  });
+
+  window.addEventListener('beforeunload', function (event) {
+    if (!state.dirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+
+  load();
+})();

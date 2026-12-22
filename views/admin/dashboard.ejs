@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-season="winter">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · 星成圣耀个人网站</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a1120">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="page-admin admin-body">
+  <header class="admin-header">
+    <a class="brand" href="/admin">
+      <span class="brand-mark">马</span>
+      <span class="brand-text"><strong>内容管理</strong><small>星成圣耀个人网站</small></span>
+    </a>
+    <div class="admin-header-actions">
+      <a href="/" target="_blank" rel="noopener">查看网站 ↗</a>
+      <button type="button" id="logout">退出登录</button>
+    </div>
+  </header>
+
+  <div class="admin-layout">
+    <aside class="admin-nav" id="admin-nav" aria-label="后台导航">
+      <button type="button" disabled>加载中…</button>
+    </aside>
+
+    <main class="admin-main">
+      <div class="admin-toolbar">
+        <div>
+          <h1 id="panel-title">内容管理</h1>
+          <p class="admin-toolbar-status" id="save-status">正在读取数据…</p>
+        </div>
+        <div class="admin-actions">
+          <button class="btn btn-soft" type="button" id="reload">重新载入</button>
+          <button class="btn btn-primary" type="button" id="save">保存全部修改</button>
+        </div>
+      </div>
+
+      <div id="admin-error"></div>
+      <div id="admin-panels">
+        <div class="admin-empty">数据加载中…</div>
+      </div>
+
+      <div class="admin-savebar">
+        <span class="status" id="savebar-status">改动需点击「保存全部修改」后生效</span>
+        <button class="btn btn-primary" type="button" id="save-bottom">保存</button>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/admin.js" defer></script>
+</body>
+</html>

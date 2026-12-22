@@ -1,0 +1,23 @@
+{
+  "name": "portfolio-site",
+  "version": "2.0.0",
+  "private": true,
+  "description": "星成圣耀个人网站 - Node.js + Express 版，含简历后台管理与实时天气/季节主题",
+  "main": "server/index.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "seed": "node scripts/seed.js"
+  },
+  "dependencies": {
+    "compression": "1.7.4",
+    "ejs": "3.1.10",
+    "express": "4.21.2",
+    "express-rate-limit": "7.4.1",
+    "helmet": "8.0.0"
+  }
+}

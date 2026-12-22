@@ -1,0 +1,23 @@
+# 依赖
+node_modules/
+
+# 运行时数据（内容、会话密钥、日志）不应提交
+data/store.json
+data/.session-secret
+data/*.log
+data/*.tmp
+
+# 本地调试截图
+.shots/
+
+# 本地环境变量
+.env
+.env.local
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 临时文件
+*.tmp
+*.bak

@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: portfolio-site
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22.11.0
+      - key: NODE_ENV
+        value: production
+      - key: ADMIN_USERNAME
+        value: admin
+      # 部署时在 Render 控制台填写，不要写进仓库
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+    # 免费实例的文件系统是临时的，重启/重新部署会重置内容。
+    # 需要长期保存后台修改时，升级到付费实例并挂载磁盘：
+    # disk:
+    #   name: portfolio-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # 同时添加环境变量 DATA_DIR=/var/data
