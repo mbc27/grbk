@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= profile.name %> · 简历</title>
+  <meta name="description" content="<%= profile.name %>的简历，内容由站内资料自动生成。">
+  <meta name="robots" content="noindex, follow">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/resume.css">
+</head>
+<body data-autoprint="<%= autoPrint ? '1' : '0' %>" class="<%= embed ? 'is-embed' : '' %>">
+  <% if (!embed) { %>
+  <div class="resume-toolbar">
+    <div class="resume-toolbar-text">
+      <strong>简历模板</strong>
+      <span>内容全部来自站内资料，后台改完点一下就会重新排版</span>
+    </div>
+    <div class="resume-toolbar-actions">
+      <a class="btn btn-ghost" href="/about">返回关于页</a>
+      <a class="btn btn-ghost" href="/admin">去后台修改</a>
+      <button class="btn btn-ghost" type="button" data-action="print">打印 / 另存为 PDF</button>
+      <a class="btn btn-primary" href="/resume.pdf" download>下载 PDF</a>
+    </div>
+  </div>
+  <% } %>
+
+  <main class="sheet" id="resume-sheet">
+    <header class="cv-header">
+      <h1 class="cv-name"><%= profile.name %></h1>
+      <% if (profile.englishName) { %><p class="cv-en"><%= profile.englishName %></p><% } %>
+      <p class="cv-role"><%= profile.role %><% if (profile.tagline) { %><span class="cv-dot">·</span><%= profile.tagline %><% } %></p>
+      <ul class="cv-contact">
+        <% if (profile.location) { %><li><%= profile.location %></li><% } %>
+        <% if (profile.phone) { %><li><%= profile.phone %></li><% } %>
+        <% if (profile.email) { %><li><%= profile.email %></li><% } %>
+        <% if (profile.github) { %><li><%= profile.github.replace(/^https?:\/\//, '') %></li><% } %>
+      </ul>
+      <% if (profile.availability) { %><p class="cv-availability"><%= profile.availability %></p><% } %>
+    </header>
+
+    <% if (profile.summary && profile.summary.length) { %>
+    <section class="cv-block">
+      <h2 class="cv-section-title">个人简介</h2>
+      <div class="cv-summary">
+        <% profile.summary.forEach(function (paragraph) { %><p><%= paragraph %></p><% }); %>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (content.experiences && content.experiences.length) { %>
+    <section class="cv-block">
+      <h2 class="cv-section-title">工作经历</h2>
+      <% content.experiences.forEach(function (item) { %>
+      <article class="cv-item">
+        <div class="cv-item-head">
+          <h3><%= item.company || '' %><% if (item.role) { %><span class="cv-dot">·</span><%= item.role %><% } %></h3>
+          <span class="cv-period"><%= item.period %><% if (item.type) { %> · <%= item.type %><% } %></span>
+        </div>
+        <% if (item.highlights && item.highlights.length) { %>
+        <ul class="cv-bullets">
+          <% item.highlights.forEach(function (point) { %><li><%= point %></li><% }); %>
+        </ul>
+        <% } %>
+      </article>
+      <% }); %>
+    </section>
+    <% } %>
+
+    <% if (content.practice && content.practice.length) { %>
+    <section class="cv-block">
+      <h2 class="cv-section-title">社会实践</h2>
+      <% content.practice.forEach(function (item) { %>
+      <article class="cv-item">
+        <div class="cv-item-head">
+          <h3><%= item.company || '' %><% if (item.role) { %><span class="cv-dot">·</span><%= item.role %><% } %></h3>
+          <span class="cv-period"><%= item.period %></span>
+        </div>
+        <% if (item.highlights && item.highlights.length) { %>
+        <ul class="cv-bullets">
+          <% item.highlights.forEach(function (point) { %><li><%= point %></li><% }); %>
+        </ul>
+        <% } %>
+      </article>
+      <% }); %>
+    </section>
+    <% } %>
+
+    <% if (content.projects && content.projects.length) { %>
+    <section class="cv-block">
+      <h2 class="cv-section-title">项目经历</h2>
+      <% content.projects.slice(0, 6).forEach(function (project) { %>
+      <article class="cv-item">
+        <div class="cv-item-head">
+          <h3><%= project.title %></h3>
+          <% if (project.tags && project.tags.length) { %><span class="cv-tags"><%= project.tags.join(' / ') %></span><% } %>
+        </div>
+        <% if (project.summary) { %><p class="cv-desc"><%= project.summary %></p><% } %>
+      </article>
+      <% }); %>
+    </section>
+    <% } %>
+
+    <% if (content.education && content.education.length) { %>
+    <section class="cv-block">
+      <h2 class="cv-section-title">教育背景</h2>
+      <% content.education.forEach(function (item) { %>
+      <article class="cv-item">
+        <div class="cv-item-head">
+          <h3><%= item.school %><span class="cv-dot">·</span><%= item.degree %></h3>
+          <span class="cv-period"><%= item.period %></span>
+        </div>
+        <% if (item.highlights && item.highlights.length) { %>
+        <ul class="cv-bullets">
+          <% item.highlights.forEach(function (point) { %><li><%= point %></li><% }); %>
+        </ul>
+        <% } %>
+      </article>
+      <% }); %>
+    </section>
+    <% } %>
+
+    <% if (content.skills && content.skills.groups && content.skills.groups.length) { %>
+    <section class="cv-block">
+      <h2 class="cv-section-title">技能清单</h2>
+      <dl class="cv-skills">
+        <% content.skills.groups.forEach(function (group) { %>
+        <div class="cv-skill-row">
+          <dt><%= group.title %></dt>
+          <dd><%= (group.items || []).join('、') %></dd>
+        </div>
+        <% }); %>
+      </dl>
+    </section>
+    <% } %>
+
+    <footer class="cv-footer">
+      <span><%= profile.name %> · <%= profile.role %></span>
+      <span>本简历由站点资料自动生成</span>
+    </footer>
+  </main>
+
+  <script src="/js/resume.js" defer></script>
+</body>
+</html>

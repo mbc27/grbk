@@ -39,7 +39,7 @@ module.exports = {
     wechatId: '13800138000',
     github: 'https://github.com/mbc27',
     avatarUrl: '',
-    resumeUrl: '/files/resume-xingcheng.pdf',
+    resumeUrl: '/resume.pdf',
     availability: '目前开放计算机运维 / 系统运维岗位机会',
   },
 

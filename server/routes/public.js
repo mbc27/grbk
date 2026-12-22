@@ -1,9 +1,11 @@
 'use strict';
 
 const express = require('express');
+const fs = require('fs');
 const config = require('../config');
 const { fetchWeather, seasonOf, seasonMeta } = require('../weather');
 const { renderMarkdown, plainText } = require('../markdown');
+const { renderResumePdf } = require('../resume-pdf');
 
 const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
@@ -126,6 +128,50 @@ function createPublicRouter({ store }) {
     }));
   });
 
+  // 简历模板：内容全部取自站内资料，谁填了资料，这里就是谁的简历
+  router.get('/resume', (req, res) => {
+    const content = store.content;
+    res.render('resume', baseLocals(req, {
+      pageTitle: `${content.profile.name} · 简历`,
+      pageDescription: `${content.profile.name}的简历：${content.profile.role}，内容由站点资料自动生成。`,
+      embed: req.query.embed === '1',
+      autoPrint: req.query.print === '1',
+    }));
+  });
+
+  // 服务端生成 PDF：调用本机 Chrome 无头模式；环境里没有浏览器时退化为浏览器打印
+  router.get('/resume.pdf', async (req, res, next) => {
+    const content = store.content;
+    const cacheKey = JSON.stringify([
+      content.profile,
+      content.skills,
+      content.experiences,
+      content.practice,
+      content.education,
+      content.projects,
+    ]);
+    const pageUrl = `http://127.0.0.1:${config.PORT}/resume?embed=1`;
+    try {
+      const file = await renderResumePdf({ pageUrl, cacheKey });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', 'inline; filename="resume.pdf"');
+      res.setHeader('Cache-Control', 'no-store, max-age=0');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      const stream = fs.createReadStream(file);
+      stream.on('error', next);
+      return stream.pipe(res);
+    } catch (error) {
+      if (error.code !== 'NO_CHROME') {
+        console.warn('[resume] PDF 生成失败，改用浏览器打印：', error.message);
+      }
+      return res.status(200).render('resume', baseLocals(req, {
+        pageTitle: `${content.profile.name} · 简历`,
+        embed: false,
+        autoPrint: true,
+      }));
+    }
+  });
+
   router.get('/api/weather', async (req, res) => {
     const defaults = store.content.weather;
     const hasCoords = req.query.lat !== undefined && req.query.lon !== undefined;
@@ -190,7 +236,7 @@ function createPublicRouter({ store }) {
     const base = store.content.site.domain
       ? store.content.site.domain.replace(/\/$/, '')
       : `${req.protocol}://${req.get('host')}`;
-    const paths = ['/', '/about', '/portfolio', '/blog', '/contact'];
+    const paths = ['/', '/about', '/portfolio', '/blog', '/resume', '/contact'];
     const posts = publishedPosts(store.content).map((post) => `/blog/${post.slug}`);
     const urls = [...paths, ...posts]
       .map((path) => `  <url><loc>${base}${path}</loc></url>`)

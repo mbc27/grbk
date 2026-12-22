@@ -40,7 +40,7 @@
             { key: 'profile.phone', label: '电话', type: 'text', max: 32 },
             { key: 'profile.github', label: 'GitHub 链接', type: 'url' },
             { key: 'profile.avatarUrl', label: '头像图片地址（留空则显示姓名首字）', type: 'url' },
-            { key: 'profile.resumeUrl', label: '简历 PDF 路径', type: 'url' },
+            { key: 'profile.resumeUrl', label: '简历下载地址（默认 /resume.pdf，按站内资料实时生成）', type: 'url' },
             { key: 'profile.availability', label: '求职状态文案', type: 'text', max: 140 }
           ]
         }

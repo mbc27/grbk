@@ -2,7 +2,7 @@
 
 标准 Node.js 个人站点：Express 服务端渲染 + 可视化内容后台 + 四季/实时天气主题，可部署到任意支持 Node 的平台。
 
-> 站内人物「星成圣耀」及其单位、学校、邮箱、电话等均为虚构示例，不对应任何真实个人；简历 PDF 与二维码同为演示素材。
+> 站内人物「星成圣耀」及其单位、学校、邮箱、电话等均为虚构示例，不对应任何真实个人；简历与二维码同为演示素材。简历 PDF 不存静态文件，由站内资料实时生成——填谁的信息，简历就是谁的。
 
 ---
 
@@ -19,7 +19,8 @@
 
 ## 二、功能
 
-- 页面：首页 / 关于 / 作品集 / 博客 / 文章详情 / 联系 / 404，统一导航与页脚
+- 页面：首页 / 关于 / 作品集 / 博客 / 文章详情 / 简历 / 联系 / 404，统一导航与页脚
+- 简历模板：`/resume` 由站内资料实时排版成 A4 简历，`/resume.pdf` 服务端打印成 PDF，改了后台资料简历自动跟着变（无需再传 PDF 文件）
 - 内容后台 `/admin`：个人信息、首屏文案、技能、工作经历、社会实践、教育、项目、文章（Markdown）、联系方式、天气城市、站点 SEO
 - 留言墙：访客提交 → 后台审核 → 前台展示，带蜜罐与限流
 - 四季主题：春夏秋冬自动换色，晴天有阳光、雨天有雨滴、下雪有雪花、秋日落叶、春日花瓣、夜间星空
@@ -39,14 +40,15 @@
 │  ├─ validate.js          # 内容校验与归一化
 │  ├─ weather.js           # Open-Meteo 代理与缓存
 │  ├─ markdown.js          # 安全 Markdown 渲染
+│  ├─ resume-pdf.js        # 调用本机 Chrome 把 /resume 打印成 PDF
 │  ├─ seed-data.js         # 首次启动的默认内容
 │  ├─ seed-posts.json      # 由旧文章转换的初始博客
 │  └─ routes/              # public.js / admin.js
-├─ views/                  # EJS 模板（partials + admin）
-├─ public/                 # 静态资源（css/js/images/files）
+├─ views/                  # EJS 模板（partials + admin + resume.ejs）
+├─ public/                 # 静态资源（css/js/images）
 ├─ data/                   # 运行时数据（不提交 git）
 ├─ scripts/                # 重置数据（seed.js）
-├─ docs/                   # 效果截图（previews/）与简历源文件（resume-source.html）
+├─ docs/                   # 效果截图（previews/）
 ├─ render.yaml             # Render 蓝图（可选）
 ├─ .env.example            # 环境变量样例
 └─ package.json
@@ -81,6 +83,7 @@ npm start
 | `PORT` | 否 | 默认 3000，Render 会自动注入 |
 | `DATA_DIR` | 否 | 数据目录，默认 `./data`；挂载磁盘时改为 `/var/data` |
 | `TRUST_PROXY` | 否 | 默认 1，适配 Render 反向代理 |
+| `CHROME_PATH` | 否 | 简历 PDF 生成用的浏览器路径；不填会自动探测 Chrome / Chromium / Edge，找不到时退化为浏览器打印 |
 
 ## 六、内容后台
 
@@ -93,6 +96,23 @@ npm start
 - 「修改密码」后所有登录状态立即失效，需要重新登录
 
 忘记密码：在服务器上删除 `data/store.json` 中的 `auth` 字段后重启，用新的 `ADMIN_PASSWORD` 重新初始化（内容不受影响）。
+
+### 简历模板（自动生成 PDF）
+
+网站不再保存固定的简历 PDF 文件，简历由站内资料实时排版：
+
+| 地址 | 作用 |
+| --- | --- |
+| `/resume` | A4 简历预览页，带工具栏（打印 / 下载 PDF / 去后台修改） |
+| `/resume.pdf` | 服务端调用本机 Chrome 无头模式打印成 PDF，直接下载 |
+| `/resume?print=1` | 打开后自动唤起浏览器打印面板，可选「另存为 PDF」 |
+
+- 数据来源就是后台的「个人信息 / 技能 / 工作经历 / 社会实践 / 教育背景 / 项目经历」，**换个人用这套站点，只要在后台填他自己的资料，简历自动变成他的**，不需要准备 PDF
+- 想调整排版：改 `views/resume.ejs`（结构）和 `public/css/resume.css`（A4 样式），打印时只保留纸张内容，工具栏自动隐藏
+- 服务端生成 PDF 需要环境里有 Chrome / Chromium / Edge；没有时会自动退回到 `/resume?print=1`，用浏览器打印，效果一致
+- 同一份内容 1 分钟内重复下载会复用已生成的 PDF，避免反复拉起浏览器
+
+![简历模板](docs/previews/resume.png)
 
 ## 七、四季与天气机制
 
@@ -210,6 +230,7 @@ Render 免费实例的文件系统是**临时的**：重启、重新部署都会
 ## 十三、隐私与授权须知
 
 - 仓库内所有人物信息（姓名、邮箱、电话、院校、公司、履历）均为**虚构示例**，用于演示后台可编辑能力，请勿直接当作真实简历使用。
-- 简历 PDF 由 `docs/resume-source.html` 生成，小程序码为演示素材；替换时把新文件覆盖到 `public/files/resume-xingcheng.pdf` 与 `public/images/wechat-qrcode.png` 即可。
+- 简历 PDF 不存静态文件，由 `views/resume.ejs` + 站内资料实时生成；小程序码为演示素材，替换时覆盖 `public/images/wechat-qrcode.png` 即可。
+- 预览图（`docs/previews/`）里的姓名、邮箱、电话同样是虚构的「星成圣耀」；仓库内不存在任何真实简历文件。
 - 开源前建议自查：`git log` 历史、`docs/previews/` 截图、`data/`（已在 `.gitignore` 中）、以及任何上传过的图片，确认不含真实个人信息。
 - 若曾把真实信息提交进公开仓库，仅改文件不够，必须重写历史或重建仓库；本仓库已采用「单条全新提交 + 强推」的方式清理过历史。

@@ -84,6 +84,9 @@ function httpsRedirect(req, res, next) {
   if (req.secure) return next();
   // 健康检查走内网 http，需要放行，否则平台会判定服务异常
   if (req.path === '/healthz') return next();
+  // 回环地址放行：本机无头浏览器生成简历 PDF 时只能走 http
+  const ip = req.ip || '';
+  if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') return next();
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(403).send('需要 HTTPS');
   const host = req.headers.host;
   if (!host) return res.status(400).send('请求缺少 Host');
