@@ -79,6 +79,13 @@
     var head = document.createElement('header');
     var strong = document.createElement('strong');
     strong.textContent = comment.name;
+    head.appendChild(strong);
+    if (comment.maskedIp) {
+      var ip = document.createElement('span');
+      ip.className = 'comment-ip';
+      ip.textContent = comment.maskedIp;
+      head.appendChild(ip);
+    }
     var time = document.createElement('time');
     time.dateTime = comment.createdAt;
     time.textContent = new Date(comment.createdAt).toLocaleDateString('zh-CN');
@@ -102,7 +109,6 @@
     showStatus('正在发送…', null);
 
     var payload = {
-      name: form.elements.name ? form.elements.name.value : '',
       message: form.elements.message ? form.elements.message.value : '',
       website: form.elements.website ? form.elements.website.value : ''
     };

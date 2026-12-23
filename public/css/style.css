@@ -1950,6 +1950,12 @@ html[data-season="winter"] .season-dot { background: #bfdbfe; }
   color: var(--faint);
 }
 
+.comment-card .comment-ip {
+  font-size: 11px;
+  color: var(--faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 .comment-card p {
   margin: 0;
   font-size: 13.5px;

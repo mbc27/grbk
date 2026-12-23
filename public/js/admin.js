@@ -653,6 +653,7 @@
 
     if (kind === 'comments') {
       card.appendChild(make('p', 'admin-message-ref', '所属文章：' + (item.postTitle || item.postSlug)));
+      if (item.ip) card.appendChild(make('p', 'admin-message-ref', '访客 IP：' + item.ip));
     }
     card.appendChild(make('p', null, item.message));
 

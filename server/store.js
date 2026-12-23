@@ -18,6 +18,40 @@ function dateKey(iso) {
   return String(iso || now()).slice(0, 10);
 }
 
+/* ---------------- 匿名昵称与 IP 脱敏 ---------------- */
+
+const NICK_ADJ = [
+  '追风', '拾光', '望月', '听风', '南山', '北辰', '白鹿', '林间',
+  '云间', '清川', '晚舟', '星野', '半夏', '牧野', '临溪', '观海',
+];
+
+const NICK_NOUN = [
+  '小猫', '狐狸', '鹿', '飞鸟', '松鼠', '熊猫', '鲸鱼', '兔子',
+  '蜜蜂', '刺猬', '白鹭', '海豚', '萤火', '山羊', '小鹿', '飞鸟',
+];
+
+function generateNickname() {
+  const adj = NICK_ADJ[crypto.randomInt(NICK_ADJ.length)];
+  const noun = NICK_NOUN[crypto.randomInt(NICK_NOUN.length)];
+  const suffix = crypto.randomInt(0, 1296).toString(36).padStart(3, '0');
+  return `${adj}${noun}${suffix}`;
+}
+
+/** 前台展示用脱敏 IP：IPv4 保留前两段，IPv6 保留前两段 */
+function maskIp(ip) {
+  if (!ip) return '';
+  const v4 = String(ip).replace(/^::ffff:/, '');
+  if (v4.includes('.')) {
+    const parts = v4.split('.');
+    if (parts.length === 4) return `${parts[0]}.${parts[1]}.*.*`;
+  }
+  if (v4.includes(':')) {
+    const parts = v4.split(':');
+    if (parts.length >= 2) return `${parts[0]}:${parts[1]}:*`;
+  }
+  return v4;
+}
+
 function sha256(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex');
 }
@@ -253,12 +287,14 @@ class Store {
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   }
 
-  addComment({ postSlug, name, message }) {
+  addComment({ postSlug, name, message, ip }) {
+    const normalizedName = String(name || '').replace(/\s+/g, ' ').trim();
     const item = {
       id: crypto.randomBytes(9).toString('hex'),
       postSlug,
-      name,
+      name: normalizedName || generateNickname(),
       message,
+      ip: ip || null,
       approved: true,
       createdAt: now(),
     };
@@ -453,4 +489,4 @@ function deepMerge(target, source) {
   return target;
 }
 
-module.exports = { Store, sha256, deepMerge };
+module.exports = { Store, sha256, deepMerge, generateNickname, maskIp };

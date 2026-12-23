@@ -67,6 +67,7 @@
             <div>
               <header>
                 <strong><%= item.name %></strong>
+                <% if (item.maskedIp) { %><span class="comment-ip"><%= item.maskedIp %></span><% } %>
                 <time datetime="<%= item.createdAt %>"><%= formatDate(item.createdAt) %></time>
               </header>
               <p><%= item.message %></p>
@@ -77,10 +78,6 @@
         </div>
 
         <form class="comment-form" id="comment-form" novalidate>
-          <div class="field">
-            <label for="comment-name">昵称</label>
-            <input id="comment-name" name="name" type="text" maxlength="20" required autocomplete="nickname" placeholder="怎么称呼你？">
-          </div>
           <div class="field">
             <label for="comment-text">评论内容</label>
             <textarea id="comment-text" name="message" rows="3" maxlength="300" required placeholder="友善交流，请勿发布违规内容。"></textarea>

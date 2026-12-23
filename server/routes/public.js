@@ -2,12 +2,14 @@
 
 const express = require('express');
 const fs = require('fs');
+const crypto = require('crypto');
 const config = require('../config');
 const { fetchWeather, seasonOf, seasonMeta } = require('../weather');
 const { renderMarkdown, plainText } = require('../markdown');
 const { renderResumePdf } = require('../resume-pdf');
-const { requireAdmin, messageLimiter, likeLimiter } = require('../security');
+const { requireAdmin, messageLimiter, likeLimiter, setCookie } = require('../security');
 const { matchProfanity } = require('../profanity');
+const { maskIp } = require('../store');
 
 const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
@@ -50,10 +52,20 @@ function createPublicRouter({ store }) {
     };
   }
 
-  // 全站访问量统计：仅统计 GET 页面访问，排除接口与机器可读文件
+  // 全站访问量统计：仅统计公开 HTML 页面 200 响应；排除接口/机器文件/站长专用路由；同一会话 30 分钟内去重
+  const VISIT_COOKIE = 'pc_visit';
+  const PV_EXCLUDE = /^\/(api|healthz|robots\.txt|sitemap\.xml|resume|resume\.pdf)/;
   router.use((req, res, next) => {
-    if (req.method === 'GET' && !/^\/(api|healthz|robots\.txt|sitemap\.xml)/.test(req.path)) {
-      store.incrementPageView();
+    if (req.method !== 'GET' || PV_EXCLUDE.test(req.path)) return next();
+    const already = req.cookies && req.cookies[VISIT_COOKIE];
+    if (!already) {
+      setCookie(res, VISIT_COOKIE, crypto.randomBytes(16).toString('hex'), {
+        maxAge: 30 * 60 * 1000,
+        sameSite: 'Strict',
+      });
+      res.on('finish', () => {
+        if (res.statusCode === 200) store.incrementPageView();
+      });
     }
     next();
   });
@@ -129,7 +141,7 @@ function createPublicRouter({ store }) {
       next: posts[index - 1] || null,
       categories: categoriesOf(posts),
       recent: posts.slice(0, 4),
-      comments: store.listComments({ approvedOnly: true, postSlug: post.slug }),
+      comments: store.listComments({ approvedOnly: true, postSlug: post.slug }).map(toPublicComment),
       likes: store.likeCount(post.slug),
       views,
     }));
@@ -241,10 +253,24 @@ function createPublicRouter({ store }) {
     return publishedPosts(store.content).find((post) => post.slug === slug) || null;
   }
 
+  // 前台评论对象：剥离完整 IP，仅返回脱敏 IP
+  function toPublicComment(item) {
+    return {
+      id: item.id,
+      name: item.name,
+      maskedIp: maskIp(item.ip),
+      message: item.message,
+      createdAt: item.createdAt,
+    };
+  }
+
   router.get('/api/posts/:slug/comments', (req, res) => {
     const post = findPublishedPost(req.params.slug);
     if (!post) return res.status(404).json({ error: '文章不存在' });
-    res.json({ comments: store.listComments({ approvedOnly: true, postSlug: post.slug }) });
+    const comments = store
+      .listComments({ approvedOnly: true, postSlug: post.slug })
+      .map(toPublicComment);
+    res.json({ comments });
   });
 
   router.post('/api/posts/:slug/comments', messageLimiter, (req, res) => {
@@ -258,18 +284,19 @@ function createPublicRouter({ store }) {
     const name = String(body.name || '').replace(/\s+/g, ' ').trim();
     const message = String(body.message || '').replace(/\r\n?/g, '\n').trim();
     const issues = [];
-    if (name.length < 1 || name.length > 20) issues.push('昵称长度需在 1—20 个字符之间');
+    if (name.length > 20) issues.push('昵称长度不能超过 20 个字符');
     if (message.length < 2 || message.length > 300) issues.push('评论长度需在 2—300 个字符之间');
     if (/https?:\/\//i.test(message) && message.length > 120) issues.push('评论中不要包含过多链接');
     if (issues.length) return res.status(400).json({ error: issues.join('；') });
 
-    // 服务端脏话/违规词兜底过滤
+    // 服务端脏话/违规词兜底过滤（空昵称由系统生成，不参与过滤）
     if (matchProfanity(name) || matchProfanity(message)) {
       return res.status(400).json({ error: '评论包含违规或不友善内容，请修改后再提交' });
     }
 
-    const comment = store.addComment({ postSlug: post.slug, name, message });
-    return res.status(201).json({ ok: true, comment });
+    const ip = req.ip || null;
+    const created = store.addComment({ postSlug: post.slug, name, message, ip });
+    return res.status(201).json({ ok: true, comment: toPublicComment(created) });
   });
 
   /* ---------------- 文章点赞 ---------------- */
