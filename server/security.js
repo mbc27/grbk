@@ -85,9 +85,17 @@ function securityHeaders() {
   });
 }
 
-/** 生产环境强制 HTTPS（Render 会通过 X-Forwarded-Proto 告知真实协议） */
+/**
+ * 生产环境强制 HTTPS。
+ * 部署在平台反代（边缘网关/Render/Altare 等）之后时，TLS 已在边缘终止，
+ * 容器内收到的往往是内网 http 且携带 X-Forwarded-* 头；此时应用层不再发起
+ * 协议升级，否则会在反代后反复 308 重定向形成循环。
+ */
 function httpsRedirect(req, res, next) {
   if (!config.IS_PROD) return next();
+  // 携带任意反代转发头，说明请求来自网关之后，真实协议由边缘负责，放行。
+  const behindProxy = req.headers['x-forwarded-proto'] || req.headers['x-forwarded-for'];
+  if (behindProxy) return next();
   if (req.secure) return next();
   // 健康检查走内网 http，需要放行，否则平台会判定服务异常
   if (req.path === '/healthz') return next();
