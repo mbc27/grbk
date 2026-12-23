@@ -39,8 +39,7 @@
   <div class="container footer-bottom">
     <p>© <%= year %> <%= site.name %>. All rights reserved.<% if (site.icp) { %> · <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer"><%= site.icp %></a><% } %></p>
     <p class="footer-meta">
-      天气与季节主题由 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> 数据驱动
-      <% if (typeof isAdmin !== 'undefined' && isAdmin) { %>· <a href="/admin" rel="nofollow">管理</a><% } %>
+      天气与季节主题由 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> 数据驱动 · <a class="footer-admin-link" href="/admin/login" rel="nofollow">管理</a>
     </p>
   </div>
 </footer>

@@ -66,7 +66,7 @@ $env:SESSION_SECRET="至少32位随机字符串"
 npm start
 ```
 
-打开 <http://localhost:3000>，后台在 <http://localhost:3000/admin>。
+打开 <http://localhost:3000>，后台在 <http://localhost:3000/admin>；前台页脚有低调「管理」入口，未登录会跳到 <http://localhost:3000/admin/login>，登录后头部才出现后台管理按钮。
 
 开发时可热重启：`npm run dev`。
 
