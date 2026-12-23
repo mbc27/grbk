@@ -295,7 +295,11 @@ function createPublicRouter({ store }) {
     }
 
     const ip = req.ip || null;
-    const created = store.addComment({ postSlug: post.slug, name, message, ip });
+    // 浏览器本地访客标识（localStorage 持久），用于跨会话固定昵称；格式不合法则忽略
+    const visitorId = /^[A-Za-z0-9_-]{8,64}$/.test(String(body.visitorId || ''))
+      ? String(body.visitorId)
+      : null;
+    const created = store.addComment({ postSlug: post.slug, name, message, ip, visitorId });
     return res.status(201).json({ ok: true, comment: toPublicComment(created) });
   });
 

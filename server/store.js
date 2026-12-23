@@ -72,7 +72,7 @@ function emptyData() {
     postLikes: {},
     postViews: {},
     dailyStats: {},
-    ipNicknames: {},
+    visitorNicknames: {},
     stats: { pageViews: 0, lastVisitedAt: null },
     meta: { createdAt: now(), updatedAt: now() },
   };
@@ -119,7 +119,7 @@ class Store {
     data.comments = Array.isArray(raw && raw.comments) ? raw.comments.slice(0, MAX_COMMENTS) : [];
     data.postLikes = (raw && raw.postLikes && typeof raw.postLikes === 'object') ? raw.postLikes : {};
     data.postViews = (raw && raw.postViews && typeof raw.postViews === 'object') ? raw.postViews : {};
-    data.ipNicknames = (raw && raw.ipNicknames && typeof raw.ipNicknames === 'object') ? raw.ipNicknames : {};
+    data.visitorNicknames = (raw && raw.visitorNicknames && typeof raw.visitorNicknames === 'object') ? raw.visitorNicknames : {};
     data.dailyStats = (raw && raw.dailyStats && typeof raw.dailyStats === 'object') ? raw.dailyStats : {};
     data.stats = Object.assign(
       { pageViews: 0, lastVisitedAt: null },
@@ -289,25 +289,28 @@ class Store {
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   }
 
-  /* 同一 IP 复用固定昵称；无 IP 时每次随机 */
-  getOrCreateNickname(ip) {
-    const key = String(ip || '');
+  /* 按本地访客 ID 固定昵称；ID 缺失时按 IP 兜底；都没有则随机 */
+  getOrCreateNickname(visitorId, ip) {
+    let key = '';
+    if (visitorId) key = `v:${visitorId}`;
+    else if (ip) key = `ip:${ip}`;
     if (!key) return generateNickname();
-    if (!this.data.ipNicknames) this.data.ipNicknames = {};
-    if (!this.data.ipNicknames[key]) {
-      this.data.ipNicknames[key] = generateNickname();
+    if (!this.data.visitorNicknames) this.data.visitorNicknames = {};
+    if (!this.data.visitorNicknames[key]) {
+      this.data.visitorNicknames[key] = generateNickname();
     }
-    return this.data.ipNicknames[key];
+    return this.data.visitorNicknames[key];
   }
 
-  addComment({ postSlug, name, message, ip }) {
+  addComment({ postSlug, name, message, ip, visitorId }) {
     const normalizedName = String(name || '').replace(/\s+/g, ' ').trim();
     const item = {
       id: crypto.randomBytes(9).toString('hex'),
       postSlug,
-      name: normalizedName || this.getOrCreateNickname(ip),
+      name: normalizedName || this.getOrCreateNickname(visitorId, ip),
       message,
       ip: ip || null,
+      visitorId: visitorId || null,
       approved: true,
       createdAt: now(),
     };
@@ -480,7 +483,7 @@ class Store {
       comments: this.data.comments,
       postLikes: this.data.postLikes,
       postViews: this.data.postViews,
-      ipNicknames: this.data.ipNicknames,
+      visitorNicknames: this.data.visitorNicknames,
       dailyStats: this.data.dailyStats,
       stats: this.data.stats,
     };

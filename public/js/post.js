@@ -7,12 +7,26 @@
   var slug = likeBtn ? likeBtn.getAttribute('data-slug') : '';
 
   var LIKED_KEY = 'pc_liked';
+  var VID_KEY = 'pc_vid';
 
   function readLiked() {
     try { return JSON.parse(localStorage.getItem(LIKED_KEY)) || []; } catch (_) { return []; }
   }
   function writeLiked(list) {
     try { localStorage.setItem(LIKED_KEY, JSON.stringify(list)); } catch (_) { /* 忽略 */ }
+  }
+
+  /* 浏览器本地访客标识：localStorage 持久，清 cookie 不丢失，用于跨会话固定昵称 */
+  function getVisitorId() {
+    try {
+      var existing = localStorage.getItem(VID_KEY);
+      if (existing && /^[A-Za-z0-9_-]{8,64}$/.test(existing)) return existing;
+      var vid = (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : 'v' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      localStorage.setItem(VID_KEY, vid);
+      return vid;
+    } catch (_) { return ''; }
   }
 
   /* 点赞：本地记录已点赞，避免重复提交 */
@@ -110,7 +124,8 @@
 
     var payload = {
       message: form.elements.message ? form.elements.message.value : '',
-      website: form.elements.website ? form.elements.website.value : ''
+      website: form.elements.website ? form.elements.website.value : '',
+      visitorId: getVisitorId()
     };
 
     fetch('/api/posts/' + encodeURIComponent(slug) + '/comments', {
