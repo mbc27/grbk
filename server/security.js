@@ -115,7 +115,10 @@ function checkOrigin(req, res, next) {
   if (!origin) return next(); // 部分客户端不发送 Origin，交给 CSRF Token 兜底
   try {
     const parsed = new URL(origin);
-    if (parsed.host !== req.headers.host) {
+    // 反代可能改写容器收到的 Host，原始主机记录在 X-Forwarded-Host；两者任一匹配即放行
+    const allowedHosts = [req.headers.host, req.headers['x-forwarded-host']].filter(Boolean);
+    if (!allowedHosts.includes(parsed.host)) {
+      console.warn('[origin-check] 来源不匹配：', { origin, host: req.headers.host, xfh: req.headers['x-forwarded-host'] });
       return res.status(403).json({ error: '请求来源不被信任' });
     }
   } catch (_) {
