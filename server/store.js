@@ -72,6 +72,7 @@ function emptyData() {
     postLikes: {},
     postViews: {},
     dailyStats: {},
+    ipNicknames: {},
     stats: { pageViews: 0, lastVisitedAt: null },
     meta: { createdAt: now(), updatedAt: now() },
   };
@@ -118,6 +119,7 @@ class Store {
     data.comments = Array.isArray(raw && raw.comments) ? raw.comments.slice(0, MAX_COMMENTS) : [];
     data.postLikes = (raw && raw.postLikes && typeof raw.postLikes === 'object') ? raw.postLikes : {};
     data.postViews = (raw && raw.postViews && typeof raw.postViews === 'object') ? raw.postViews : {};
+    data.ipNicknames = (raw && raw.ipNicknames && typeof raw.ipNicknames === 'object') ? raw.ipNicknames : {};
     data.dailyStats = (raw && raw.dailyStats && typeof raw.dailyStats === 'object') ? raw.dailyStats : {};
     data.stats = Object.assign(
       { pageViews: 0, lastVisitedAt: null },
@@ -287,12 +289,23 @@ class Store {
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   }
 
+  /* 同一 IP 复用固定昵称；无 IP 时每次随机 */
+  getOrCreateNickname(ip) {
+    const key = String(ip || '');
+    if (!key) return generateNickname();
+    if (!this.data.ipNicknames) this.data.ipNicknames = {};
+    if (!this.data.ipNicknames[key]) {
+      this.data.ipNicknames[key] = generateNickname();
+    }
+    return this.data.ipNicknames[key];
+  }
+
   addComment({ postSlug, name, message, ip }) {
     const normalizedName = String(name || '').replace(/\s+/g, ' ').trim();
     const item = {
       id: crypto.randomBytes(9).toString('hex'),
       postSlug,
-      name: normalizedName || generateNickname(),
+      name: normalizedName || this.getOrCreateNickname(ip),
       message,
       ip: ip || null,
       approved: true,
@@ -467,6 +480,7 @@ class Store {
       comments: this.data.comments,
       postLikes: this.data.postLikes,
       postViews: this.data.postViews,
+      ipNicknames: this.data.ipNicknames,
       dailyStats: this.data.dailyStats,
       stats: this.data.stats,
     };

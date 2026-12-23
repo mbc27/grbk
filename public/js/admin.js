@@ -4,7 +4,7 @@
 
   var csrfMeta = document.querySelector('meta[name="csrf-token"]');
   var csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
-  var state = { content: null, messages: [], comments: [], meta: null, stats: null, active: 'profile', dirty: false };
+  var state = { content: null, messages: [], comments: [], meta: null, stats: null, active: 'stats', dirty: false };
   var idSeq = 0;
 
   var navEl = document.getElementById('admin-nav');
