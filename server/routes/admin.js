@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const config = require('../config');
 const { hashPassword, verifyPassword, passwordIssues } = require('../auth');
 const { ValidationError } = require('../validate');
+const { matchProfanity } = require('../profanity');
 const {
   setCookie,
   clearCookie,
@@ -128,6 +129,10 @@ function createAdminRouter({ store }) {
     });
   });
 
+  api.get('/stats', (req, res) => {
+    res.json({ stats: store.getStats() });
+  });
+
   api.put('/content', requireCsrf, (req, res) => {
     try {
       const content = store.saveContent(req.body && req.body.content);
@@ -183,8 +188,27 @@ function createAdminRouter({ store }) {
   });
 
   api.patch('/comments/:id', requireCsrf, (req, res) => {
-    const approved = Boolean(req.body && req.body.approved);
-    const item = store.setCommentApproval(String(req.params.id), approved);
+    const body = req.body || {};
+    const id = String(req.params.id);
+
+    // 编辑昵称 / 内容
+    if (body.name !== undefined || body.message !== undefined) {
+      const name = typeof body.name === 'string' ? body.name.replace(/\s+/g, ' ').trim() : undefined;
+      const message = typeof body.message === 'string' ? body.message.replace(/\r\n?/g, '\n').trim() : undefined;
+      const issues = [];
+      if (name !== undefined && (name.length < 1 || name.length > 20)) issues.push('昵称长度需在 1—20 个字符之间');
+      if (message !== undefined && (message.length < 2 || message.length > 300)) issues.push('评论长度需在 2—300 个字符之间');
+      if (issues.length) return res.status(400).json({ error: issues.join('；') });
+      if (name !== undefined && matchProfanity(name)) return res.status(400).json({ error: '昵称包含违规内容' });
+      if (message !== undefined && matchProfanity(message)) return res.status(400).json({ error: '评论包含违规或不友善内容' });
+      const item = store.updateComment(id, { name, message });
+      if (!item) return res.status(404).json({ error: '评论不存在' });
+      return res.json({ ok: true, comment: item });
+    }
+
+    // 审核 / 隐藏
+    const approved = Boolean(body.approved);
+    const item = store.setCommentApproval(id, approved);
     if (!item) return res.status(404).json({ error: '评论不存在' });
     return res.json({ ok: true, comment: item });
   });

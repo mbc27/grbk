@@ -2493,6 +2493,118 @@ html[data-season="winter"] .season-dot { background: #bfdbfe; }
   color: #93a4bb;
 }
 
+/* 数据统计面板 */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.stat-value {
+  font-size: 26px;
+  font-weight: 700;
+  color: #e8eef8;
+  line-height: 1.2;
+}
+
+.stat-label {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: #93a4bb;
+}
+
+.admin-top-list,
+.admin-recent {
+  margin-top: 18px;
+}
+
+.admin-top-list h3,
+.admin-recent h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #e8eef8;
+}
+
+.admin-top-list ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.admin-top-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.top-rank {
+  font-weight: 700;
+  color: #fcd34d;
+  min-width: 22px;
+}
+
+.top-title {
+  flex: 1;
+  color: #e8eef8;
+}
+
+.top-meta {
+  font-size: 12px;
+  color: #93a4bb;
+}
+
+.admin-recent p {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #c4d2e4;
+}
+
+/* 评论内联编辑 */
+.comment-edit-form {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.comment-edit-form label {
+  font-size: 12px;
+  color: #93a4bb;
+}
+
+.comment-edit-form input,
+.comment-edit-form textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(0, 0, 0, 0.25);
+  color: #e8eef8;
+  font-size: 13px;
+}
+
+.comment-edit-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .badge {
   padding: 2px 8px;
   border-radius: 999px;

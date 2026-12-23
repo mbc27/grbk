@@ -64,6 +64,38 @@
     if (type) status.classList.add('is-' + type);
   }
 
+  function appendComment(comment) {
+    var list = document.getElementById('comment-list');
+    if (!list || !comment) return;
+    var empty = list.querySelector('.empty-state');
+    if (empty) empty.remove();
+
+    var article = document.createElement('article');
+    article.className = 'comment-card';
+    var avatar = document.createElement('span');
+    avatar.className = 'comment-avatar';
+    avatar.textContent = (comment.name || '').slice(0, 1);
+    var body = document.createElement('div');
+    var head = document.createElement('header');
+    var strong = document.createElement('strong');
+    strong.textContent = comment.name;
+    var time = document.createElement('time');
+    time.dateTime = comment.createdAt;
+    time.textContent = new Date(comment.createdAt).toLocaleDateString('zh-CN');
+    head.appendChild(strong);
+    head.appendChild(time);
+    var p = document.createElement('p');
+    p.textContent = comment.message;
+    body.appendChild(head);
+    body.appendChild(p);
+    article.appendChild(avatar);
+    article.appendChild(body);
+    list.insertBefore(article, list.firstChild);
+
+    var total = document.getElementById('comment-total');
+    if (total) total.textContent = String(list.querySelectorAll('.comment-card').length);
+  }
+
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     if (submit) submit.disabled = true;
@@ -88,7 +120,8 @@
         if (result.ok) {
           form.reset();
           if (counter) counter.textContent = '0';
-          showStatus('评论已提交，审核通过后会展示在评论区，谢谢！', 'ok');
+          if (result.data.comment) appendComment(result.data.comment);
+          showStatus('评论已发布，谢谢分享！', 'ok');
         } else {
           showStatus(result.data.error || '发送失败，请稍后再试', 'error');
         }

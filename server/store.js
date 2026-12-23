@@ -25,13 +25,15 @@ function clone(value) {
 function emptyData() {
   const content = clone(seedContent);
   return {
-    version: 3,
+    version: 4,
     content,
     auth: null,
     sessions: {},
     messages: [],
     comments: [],
     postLikes: {},
+    postViews: {},
+    stats: { pageViews: 0, lastVisitedAt: null },
     meta: { createdAt: now(), updatedAt: now() },
   };
 }
@@ -76,6 +78,11 @@ class Store {
     data.messages.forEach((item) => { delete item.ipHash; });
     data.comments = Array.isArray(raw && raw.comments) ? raw.comments.slice(0, MAX_COMMENTS) : [];
     data.postLikes = (raw && raw.postLikes && typeof raw.postLikes === 'object') ? raw.postLikes : {};
+    data.postViews = (raw && raw.postViews && typeof raw.postViews === 'object') ? raw.postViews : {};
+    data.stats = Object.assign(
+      { pageViews: 0, lastVisitedAt: null },
+      raw && raw.stats && typeof raw.stats === 'object' ? raw.stats : {}
+    );
     // 用当前 seed 中的新增字段补齐旧数据，避免升级后页面缺字段
     data.content = deepMerge(clone(seedContent), raw && raw.content ? raw.content : {});
     return data;
@@ -245,7 +252,7 @@ class Store {
       postSlug,
       name,
       message,
-      approved: false,
+      approved: true,
       createdAt: now(),
     };
     this.data.comments.unshift(item);
@@ -260,6 +267,15 @@ class Store {
     const item = this.data.comments.find((comment) => comment.id === id);
     if (!item) return null;
     item.approved = Boolean(approved);
+    this.persist();
+    return item;
+  }
+
+  updateComment(id, { name, message }) {
+    const item = this.data.comments.find((comment) => comment.id === id);
+    if (!item) return null;
+    if (typeof name === 'string') item.name = name.trim();
+    if (typeof message === 'string') item.message = message.trim();
     this.persist();
     return item;
   }
@@ -291,6 +307,72 @@ class Store {
     return this.data.postLikes[slug];
   }
 
+  /* ---------------- 文章阅读量 ---------------- */
+
+  viewCount(slug) {
+    return Number((this.data.postViews || {})[slug] || 0);
+  }
+
+  getViews() {
+    return this.data.postViews || {};
+  }
+
+  incrementView(slug) {
+    if (!this.data.postViews) this.data.postViews = {};
+    this.data.postViews[slug] = Number(this.data.postViews[slug] || 0) + 1;
+    this.persist();
+    return this.data.postViews[slug];
+  }
+
+  /* ---------------- 全站访问统计 ---------------- */
+
+  incrementPageView() {
+    if (!this.data.stats) this.data.stats = { pageViews: 0, lastVisitedAt: null };
+    this.data.stats.pageViews = Number(this.data.stats.pageViews || 0) + 1;
+    this.data.stats.lastVisitedAt = now();
+    this.persist();
+    return this.data.stats.pageViews;
+  }
+
+  getStats() {
+    const posts = this.data.content.posts || [];
+    const postLikes = this.data.postLikes || {};
+    const postViews = this.data.postViews || {};
+    const commentCount = this.data.comments.length;
+    const messageCount = this.data.messages.length;
+    const totalLikes = Object.values(postLikes).reduce((sum, n) => sum + Number(n || 0), 0);
+
+    const ranked = posts
+      .filter((p) => p.published !== false)
+      .map((p) => ({
+        slug: p.slug,
+        title: p.title,
+        views: Number(postViews[p.slug] || 0),
+        likes: Number(postLikes[p.slug] || 0),
+      }))
+      .sort((a, b) => b.views - a.views || b.likes - a.likes);
+
+    const latestComment = this.data.comments
+      .slice()
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0] || null;
+    const latestMessage = this.data.messages
+      .slice()
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0] || null;
+
+    return {
+      pageViews: Number(this.data.stats && this.data.stats.pageViews || 0),
+      lastVisitedAt: this.data.stats && this.data.stats.lastVisitedAt || null,
+      totalLikes,
+      postCount: posts.filter((p) => p.published !== false).length,
+      projectCount: (this.data.content.projects || []).length,
+      commentCount,
+      messageCount,
+      topPosts: ranked.slice(0, 3),
+      latestCommentAt: latestComment ? latestComment.createdAt : null,
+      latestMessageAt: latestMessage ? latestMessage.createdAt : null,
+    };
+  }
+
   exportData() {
     return {
       exportedAt: now(),
@@ -298,6 +380,8 @@ class Store {
       messages: this.data.messages,
       comments: this.data.comments,
       postLikes: this.data.postLikes,
+      postViews: this.data.postViews,
+      stats: this.data.stats,
     };
   }
 }

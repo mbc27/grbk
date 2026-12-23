@@ -14,6 +14,7 @@
           <span class="chip"><%= post.category %></span>
           <time datetime="<%= post.date %>"><%= formatDate(post.date) %></time>
           <span><%= post.readTime %> 分钟阅读</span>
+          <span>👁 <%= views %> 阅读</span>
         </div>
         <h1><%= post.title %></h1>
         <% if (post.excerpt) { %><p class="article-excerpt"><%= post.excerpt %></p><% } %>
@@ -91,7 +92,7 @@
           </div>
           <button class="btn btn-primary" type="submit" id="comment-submit">发表评论</button>
           <p class="form-status" id="comment-status" role="status" aria-live="polite"></p>
-          <p class="form-note">评论先经审核后展示；请勿发布广告、辱骂或违规内容。</p>
+          <p class="form-note">发表后直接展示；请勿发布广告、辱骂或违规内容。</p>
         </form>
       </section>
     </div>

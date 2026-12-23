@@ -4,7 +4,7 @@
 
   var csrfMeta = document.querySelector('meta[name="csrf-token"]');
   var csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
-  var state = { content: null, messages: [], comments: [], meta: null, active: 'profile', dirty: false };
+  var state = { content: null, messages: [], comments: [], meta: null, stats: null, active: 'profile', dirty: false };
   var idSeq = 0;
 
   var navEl = document.getElementById('admin-nav');
@@ -621,7 +621,7 @@
   function renderMessagesPanel() {
     var node = make('section', 'admin-section');
     node.appendChild(make('h2', null, '留言与评论'));
-    node.appendChild(make('p', 'hint', '默认只有审核通过的内容会展示到前台；文章评论归属于对应文章。'));
+    node.appendChild(make('p', 'hint', '文章评论提交后直接展示，后台可查看、编辑或删除；访客留言需审核通过后才展示到前台。'));
 
     node.appendChild(renderMessageGroup('访客留言', state.messages, 'messages'));
     node.appendChild(renderMessageGroup('文章评论', state.comments, 'comments'));
@@ -657,6 +657,14 @@
     card.appendChild(make('p', null, item.message));
 
     var actions = make('div', 'admin-message-actions');
+    if (kind === 'comments') {
+      var edit = make('button', 'btn btn-soft', '编辑');
+      edit.type = 'button';
+      edit.addEventListener('click', function () {
+        toggleCommentEdit(card, item, actions);
+      });
+      actions.appendChild(edit);
+    }
     var toggle = make('button', 'btn btn-soft', item.approved ? '取消展示' : '通过审核');
     toggle.type = 'button';
     toggle.addEventListener('click', function () {
@@ -686,6 +694,57 @@
     actions.appendChild(del);
     card.appendChild(actions);
     return card;
+  }
+
+  function fmtTime(iso) {
+    return iso ? new Date(iso).toLocaleString('zh-CN') : '—';
+  }
+
+  function toggleCommentEdit(card, item, actions) {
+    var existing = card.querySelector('.comment-edit-form');
+    if (existing) { existing.remove(); return; }
+
+    var form = make('div', 'comment-edit-form');
+    form.appendChild(make('label', null, '昵称'));
+    var nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.maxLength = 20;
+    nameInput.value = item.name;
+    form.appendChild(nameInput);
+
+    form.appendChild(make('label', null, '内容'));
+    var msgInput = document.createElement('textarea');
+    msgInput.rows = 3;
+    msgInput.maxLength = 300;
+    msgInput.value = item.message;
+    form.appendChild(msgInput);
+
+    var row = make('div', 'comment-edit-actions');
+    var saveBtn = make('button', 'btn btn-primary', '保存');
+    saveBtn.type = 'button';
+    var cancelBtn = make('button', 'repeat-remove', '取消');
+    cancelBtn.type = 'button';
+    row.appendChild(saveBtn);
+    row.appendChild(cancelBtn);
+    form.appendChild(row);
+
+    cancelBtn.addEventListener('click', function () { form.remove(); });
+    saveBtn.addEventListener('click', function () {
+      var name = nameInput.value.trim();
+      var message = msgInput.value.trim();
+      if (name.length < 1 || name.length > 20) { toast('昵称长度需在 1—20 个字符之间', 'error'); return; }
+      if (message.length < 2 || message.length > 300) { toast('评论长度需在 2—300 个字符之间', 'error'); return; }
+      saveBtn.disabled = true;
+      api('/admin/api/comments/' + encodeURIComponent(item.id), {
+        method: 'PATCH',
+        body: JSON.stringify({ name: name, message: message })
+      }).then(function () {
+        toast('评论已更新', 'ok');
+        loadMessages(true);
+      }).catch(function (error) { toast(error.message, 'error'); saveBtn.disabled = false; });
+    });
+
+    card.insertBefore(form, actions);
   }
 
   function renderAccountPanel() {
@@ -777,6 +836,62 @@
     return node;
   }
 
+  function renderStatsPanel() {
+    var node = make('section', 'admin-section');
+    node.appendChild(make('h2', null, '数据统计'));
+    node.appendChild(make('p', 'hint', '实时汇总站点访问、阅读与互动数据；停留在本面板时每 30 秒自动刷新一次。'));
+
+    var stats = state.stats;
+    if (!stats) {
+      node.appendChild(make('p', 'admin-empty', '正在加载统计数据…'));
+      return node;
+    }
+
+    var cards = make('div', 'stat-grid');
+    [
+      { label: '网站访问量（PV）', value: stats.pageViews },
+      { label: '文章总数', value: stats.postCount },
+      { label: '点赞总数', value: stats.totalLikes },
+      { label: '评论总数', value: stats.commentCount },
+      { label: '留言总数', value: stats.messageCount },
+      { label: '项目总数', value: stats.projectCount }
+    ].forEach(function (it) {
+      var card = make('div', 'stat-card');
+      card.appendChild(make('div', 'stat-value', String(it.value)));
+      card.appendChild(make('div', 'stat-label', it.label));
+      cards.appendChild(card);
+    });
+    node.appendChild(cards);
+
+    var top = make('div', 'admin-top-list');
+    top.appendChild(make('h3', null, '阅读量前三'));
+    if (!stats.topPosts || !stats.topPosts.length) {
+      top.appendChild(make('p', 'admin-empty', '暂无文章数据。'));
+    } else {
+      var ol = make('ol');
+      stats.topPosts.forEach(function (p, i) {
+        var li = make('li');
+        li.appendChild(make('span', 'top-rank', (i + 1) + '.'));
+        li.appendChild(make('span', 'top-title', p.title));
+        li.appendChild(make('span', 'top-meta', '👁 ' + p.views + ' 阅读 · 👍 ' + p.likes + ' 赞'));
+        ol.appendChild(li);
+      });
+      top.appendChild(ol);
+    }
+    node.appendChild(top);
+
+    var recent = make('div', 'admin-recent');
+    recent.appendChild(make('h3', null, '最近动态'));
+    var rows = [];
+    if (stats.latestCommentAt) rows.push('最近评论：' + fmtTime(stats.latestCommentAt));
+    if (stats.latestMessageAt) rows.push('最近留言：' + fmtTime(stats.latestMessageAt));
+    if (stats.lastVisitedAt) rows.push('最近访问：' + fmtTime(stats.lastVisitedAt));
+    if (!rows.length) recent.appendChild(make('p', 'admin-empty', '暂无动态。'));
+    else rows.forEach(function (r) { recent.appendChild(make('p', null, r)); });
+    node.appendChild(recent);
+    return node;
+  }
+
   /* ---------------- 渲染与交互 ---------------- */
 
   function renderNav() {
@@ -791,6 +906,15 @@
       });
       navEl.appendChild(button);
     });
+    var statsButton = make('button', state.active === 'stats' ? 'is-active' : '', '数据统计');
+    statsButton.type = 'button';
+    statsButton.addEventListener('click', function () {
+      state.active = 'stats';
+      renderNav();
+      renderPanels();
+    });
+    navEl.appendChild(statsButton);
+
     var msgButton = make('button', state.active === 'messages' ? 'is-active' : '', '留言与评论');
     msgButton.type = 'button';
     msgButton.addEventListener('click', function () {
@@ -818,6 +942,11 @@
       panel.sections.forEach(function (section) {
         panelsEl.appendChild(renderSection(section));
       });
+      return;
+    }
+    if (state.active === 'stats') {
+      if (titleEl) titleEl.textContent = '数据统计';
+      panelsEl.appendChild(renderStatsPanel());
       return;
     }
     if (state.active === 'messages') {
@@ -886,6 +1015,15 @@
     });
   }
 
+  function loadStats() {
+    return api('/admin/api/stats').then(function (data) {
+      state.stats = data.stats;
+      if (state.active === 'stats') renderPanels();
+    }).catch(function (error) {
+      toast(error.message, 'error');
+    });
+  }
+
   function load() {
     if (statusEl) statusEl.textContent = '正在读取数据…';
     api('/admin/api/content')
@@ -896,6 +1034,7 @@
         state.dirty = false;
         renderAll();
         loadMessages(true);
+        loadStats();
         var stamp = data.meta && data.meta.updatedAt ? new Date(data.meta.updatedAt).toLocaleString('zh-CN') : '';
         if (statusEl) statusEl.textContent = '已载入 · 最后保存 ' + stamp;
         if (savebarEl) savebarEl.textContent = '改动需点击「保存全部修改」后生效';
@@ -927,6 +1066,10 @@
     event.preventDefault();
     event.returnValue = '';
   });
+
+  setInterval(function () {
+    if (state.active === 'stats') loadStats();
+  }, 30000);
 
   load();
 })();

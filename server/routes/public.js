@@ -50,6 +50,14 @@ function createPublicRouter({ store }) {
     };
   }
 
+  // 全站访问量统计：仅统计 GET 页面访问，排除接口与机器可读文件
+  router.use((req, res, next) => {
+    if (req.method === 'GET' && !/^\/(api|healthz|robots\.txt|sitemap\.xml)/.test(req.path)) {
+      store.incrementPageView();
+    }
+    next();
+  });
+
   router.get('/', (req, res) => {
     const content = store.content;
     const posts = publishedPosts(content);
@@ -101,6 +109,7 @@ function createPublicRouter({ store }) {
       activeCategory: category,
       categories: categoriesOf(all),
       recent: all.slice(0, 4),
+      postViews: store.getViews(),
     }));
   });
 
@@ -110,6 +119,7 @@ function createPublicRouter({ store }) {
     const index = posts.findIndex((post) => post.slug === req.params.slug);
     if (index < 0) return next();
     const post = posts[index];
+    const views = store.incrementView(post.slug);
     res.render('post', baseLocals(req, {
       pageTitle: `${post.title} · ${content.profile.name}`,
       pageDescription: post.excerpt || plainText(post.body, 150),
@@ -121,6 +131,7 @@ function createPublicRouter({ store }) {
       recent: posts.slice(0, 4),
       comments: store.listComments({ approvedOnly: true, postSlug: post.slug }),
       likes: store.likeCount(post.slug),
+      views,
     }));
   });
 
@@ -257,8 +268,8 @@ function createPublicRouter({ store }) {
       return res.status(400).json({ error: '评论包含违规或不友善内容，请修改后再提交' });
     }
 
-    store.addComment({ postSlug: post.slug, name, message });
-    return res.status(201).json({ ok: true, pending: true });
+    const comment = store.addComment({ postSlug: post.slug, name, message });
+    return res.status(201).json({ ok: true, comment });
   });
 
   /* ---------------- 文章点赞 ---------------- */

@@ -31,6 +31,7 @@
             <span class="chip"><%= post.category %></span>
             <time datetime="<%= post.date %>"><%= formatDate(post.date) %></time>
             <span><%= post.readTime %> 分钟阅读</span>
+            <span>👁 <%= postViews[post.slug] || 0 %> 阅读</span>
           </div>
           <h2><a href="/blog/<%= post.slug %>"><%= post.title %></a></h2>
           <p><%= post.excerpt %></p>
