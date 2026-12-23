@@ -14,6 +14,10 @@ function now() {
   return new Date().toISOString();
 }
 
+function dateKey(iso) {
+  return String(iso || now()).slice(0, 10);
+}
+
 function sha256(value) {
   return crypto.createHash('sha256').update(String(value)).digest('hex');
 }
@@ -33,6 +37,7 @@ function emptyData() {
     comments: [],
     postLikes: {},
     postViews: {},
+    dailyStats: {},
     stats: { pageViews: 0, lastVisitedAt: null },
     meta: { createdAt: now(), updatedAt: now() },
   };
@@ -79,6 +84,7 @@ class Store {
     data.comments = Array.isArray(raw && raw.comments) ? raw.comments.slice(0, MAX_COMMENTS) : [];
     data.postLikes = (raw && raw.postLikes && typeof raw.postLikes === 'object') ? raw.postLikes : {};
     data.postViews = (raw && raw.postViews && typeof raw.postViews === 'object') ? raw.postViews : {};
+    data.dailyStats = (raw && raw.dailyStats && typeof raw.dailyStats === 'object') ? raw.dailyStats : {};
     data.stats = Object.assign(
       { pageViews: 0, lastVisitedAt: null },
       raw && raw.stats && typeof raw.stats === 'object' ? raw.stats : {}
@@ -214,6 +220,7 @@ class Store {
     if (this.data.messages.length > MAX_MESSAGES) {
       this.data.messages = this.data.messages.slice(0, MAX_MESSAGES);
     }
+    this.bumpDaily('messages');
     this.persist();
     return item;
   }
@@ -259,6 +266,7 @@ class Store {
     if (this.data.comments.length > MAX_COMMENTS) {
       this.data.comments = this.data.comments.slice(0, MAX_COMMENTS);
     }
+    this.bumpDaily('comments');
     this.persist();
     return item;
   }
@@ -303,6 +311,7 @@ class Store {
   likePost(slug) {
     if (!this.data.postLikes[slug]) this.data.postLikes[slug] = 0;
     this.data.postLikes[slug] += 1;
+    this.bumpDaily('likes');
     this.persist();
     return this.data.postLikes[slug];
   }
@@ -326,12 +335,52 @@ class Store {
 
   /* ---------------- 全站访问统计 ---------------- */
 
+  bumpDaily(key) {
+    if (!this.data.dailyStats) this.data.dailyStats = {};
+    const day = dateKey();
+    if (!this.data.dailyStats[day]) {
+      this.data.dailyStats[day] = { pv: 0, likes: 0, comments: 0, messages: 0 };
+    }
+    this.data.dailyStats[day][key] = Number(this.data.dailyStats[day][key] || 0) + 1;
+    this.pruneDailyStats();
+  }
+
+  pruneDailyStats() {
+    const keys = Object.keys(this.data.dailyStats).sort();
+    if (keys.length <= 30) return;
+    const keep = keys.slice(keys.length - 30);
+    const next = {};
+    keep.forEach((k) => { next[k] = this.data.dailyStats[k]; });
+    this.data.dailyStats = next;
+  }
+
   incrementPageView() {
     if (!this.data.stats) this.data.stats = { pageViews: 0, lastVisitedAt: null };
     this.data.stats.pageViews = Number(this.data.stats.pageViews || 0) + 1;
     this.data.stats.lastVisitedAt = now();
+    this.bumpDaily('pv');
     this.persist();
     return this.data.stats.pageViews;
+  }
+
+  buildTrend(days = 7) {
+    const trend = [];
+    const today = new Date();
+    for (let i = days - 1; i >= 0; i -= 1) {
+      const d = new Date(today.getTime());
+      d.setDate(today.getDate() - i);
+      const key = dateKey(d.toISOString());
+      const day = (this.data.dailyStats && this.data.dailyStats[key]) || { pv: 0, likes: 0, comments: 0, messages: 0 };
+      trend.push({
+        date: key,
+        label: key.slice(5),
+        pv: Number(day.pv || 0),
+        likes: Number(day.likes || 0),
+        comments: Number(day.comments || 0),
+        messages: Number(day.messages || 0),
+      });
+    }
+    return trend;
   }
 
   getStats() {
@@ -368,6 +417,7 @@ class Store {
       commentCount,
       messageCount,
       topPosts: ranked.slice(0, 3),
+      trend: this.buildTrend(7),
       latestCommentAt: latestComment ? latestComment.createdAt : null,
       latestMessageAt: latestMessage ? latestMessage.createdAt : null,
     };
@@ -381,6 +431,7 @@ class Store {
       comments: this.data.comments,
       postLikes: this.data.postLikes,
       postViews: this.data.postViews,
+      dailyStats: this.data.dailyStats,
       stats: this.data.stats,
     };
   }

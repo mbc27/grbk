@@ -863,21 +863,11 @@
     });
     node.appendChild(cards);
 
+    node.appendChild(renderTrendChart(stats.trend));
+
     var top = make('div', 'admin-top-list');
     top.appendChild(make('h3', null, '阅读量前三'));
-    if (!stats.topPosts || !stats.topPosts.length) {
-      top.appendChild(make('p', 'admin-empty', '暂无文章数据。'));
-    } else {
-      var ol = make('ol');
-      stats.topPosts.forEach(function (p, i) {
-        var li = make('li');
-        li.appendChild(make('span', 'top-rank', (i + 1) + '.'));
-        li.appendChild(make('span', 'top-title', p.title));
-        li.appendChild(make('span', 'top-meta', '👁 ' + p.views + ' 阅读 · 👍 ' + p.likes + ' 赞'));
-        ol.appendChild(li);
-      });
-      top.appendChild(ol);
-    }
+    top.appendChild(renderTopBars(stats.topPosts));
     node.appendChild(top);
 
     var recent = make('div', 'admin-recent');
@@ -890,6 +880,110 @@
     else rows.forEach(function (r) { recent.appendChild(make('p', null, r)); });
     node.appendChild(recent);
     return node;
+  }
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function svgEl(tag, attrs) {
+    var el = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs || {}).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+    return el;
+  }
+
+  function renderTrendChart(trend) {
+    var block = make('div', 'chart-block');
+    block.appendChild(make('h3', null, '近 7 天访问与互动趋势'));
+
+    var data = Array.isArray(trend) ? trend : [];
+    var series = [
+      { key: 'pv', label: '访问量', color: '#7dd3fc' },
+      { key: 'likes', label: '点赞', color: '#86efac' },
+      { key: 'comments', label: '评论', color: '#f0abfc' }
+    ];
+
+    var legend = make('div', 'chart-legend');
+    series.forEach(function (s) {
+      var item = make('span', 'legend-item');
+      var swatch = make('span', 'legend-swatch');
+      swatch.style.background = s.color;
+      item.appendChild(swatch);
+      item.appendChild(document.createTextNode(s.label));
+      legend.appendChild(item);
+    });
+    block.appendChild(legend);
+
+    if (!data.length) {
+      block.appendChild(make('p', 'admin-empty', '暂无趋势数据。'));
+      return block;
+    }
+
+    var W = 640, H = 220, L = 38, R = 16, T = 16, B = 28;
+    var svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'trend-svg', preserveAspectRatio: 'none' });
+
+    var max = 1;
+    data.forEach(function (d) {
+      series.forEach(function (s) { max = Math.max(max, Number(d[s.key] || 0)); });
+    });
+
+    var ticks = 4;
+    for (var t = 0; t <= ticks; t += 1) {
+      var gy = T + (H - T - B) * (t / ticks);
+      svg.appendChild(svgEl('line', { x1: L, y1: gy, x2: W - R, y2: gy, class: 'grid-line' }));
+      var label = svgEl('text', { x: L - 6, y: gy + 4, class: 'axis-label', 'text-anchor': 'end' });
+      label.textContent = Math.round(max * (1 - t / ticks));
+      svg.appendChild(label);
+    }
+
+    var innerW = W - L - R;
+    var innerH = H - T - B;
+    function x(i) { return L + (data.length === 1 ? innerW / 2 : innerW * i / (data.length - 1)); }
+    function y(v) { return T + innerH * (1 - v / max); }
+
+    series.forEach(function (s) {
+      var pts = data.map(function (d, i) { return [x(i), y(Number(d[s.key] || 0))]; });
+      var dPath = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+      svg.appendChild(svgEl('path', { d: dPath, fill: 'none', stroke: s.color, 'stroke-width': 2, class: 'trend-line' }));
+      pts.forEach(function (p, i) {
+        var dot = svgEl('circle', { cx: p[0], cy: p[1], r: 3.5, fill: s.color, class: 'trend-dot' });
+        var title = svgEl('title');
+        title.textContent = data[i].label + ' ' + s.label + '：' + Number(data[i][s.key] || 0);
+        dot.appendChild(title);
+        svg.appendChild(dot);
+      });
+    });
+
+    data.forEach(function (d, i) {
+      var xl = svgEl('text', { x: x(i), y: H - 8, class: 'axis-label', 'text-anchor': 'middle' });
+      xl.textContent = d.label;
+      svg.appendChild(xl);
+    });
+
+    block.appendChild(svg);
+    return block;
+  }
+
+  function renderTopBars(topPosts) {
+    var wrap = make('div', 'top-bars');
+    if (!topPosts || !topPosts.length) {
+      wrap.appendChild(make('p', 'admin-empty', '暂无文章数据。'));
+      return wrap;
+    }
+    var max = Math.max.apply(null, topPosts.map(function (p) { return Number(p.views || 0); }).concat([1]));
+    topPosts.forEach(function (p, i) {
+      var row = make('div', 'bar-row');
+      var head = make('div', 'bar-head');
+      head.appendChild(make('span', 'top-rank', (i + 1) + '.'));
+      head.appendChild(make('span', 'top-title', p.title));
+      head.appendChild(make('span', 'top-meta', '👁 ' + p.views + ' 阅读 · 👍 ' + p.likes + ' 赞'));
+      row.appendChild(head);
+      var track = make('div', 'bar-track');
+      var bar = make('div', 'bar-fill');
+      bar.style.width = Math.round((Number(p.views || 0) / max) * 100) + '%';
+      track.appendChild(bar);
+      row.appendChild(track);
+      wrap.appendChild(row);
+    });
+    return wrap;
   }
 
   /* ---------------- 渲染与交互 ---------------- */
@@ -946,7 +1040,11 @@
     }
     if (state.active === 'stats') {
       if (titleEl) titleEl.textContent = '数据统计';
-      panelsEl.appendChild(renderStatsPanel());
+      try {
+        panelsEl.appendChild(renderStatsPanel());
+      } catch (e) {
+        panelsEl.appendChild(make('p', 'admin-empty', '渲染错误：' + (e && e.message ? e.message : e)));
+      }
       return;
     }
     if (state.active === 'messages') {

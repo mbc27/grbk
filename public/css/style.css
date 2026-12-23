@@ -2567,6 +2567,94 @@ html[data-season="winter"] .season-dot { background: #bfdbfe; }
   color: #93a4bb;
 }
 
+/* 趋势折线图 */
+.chart-block {
+  margin-top: 18px;
+}
+
+.chart-block h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #e8eef8;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #c4d2e4;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.trend-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.grid-line {
+  stroke: rgba(255, 255, 255, 0.08);
+  stroke-dasharray: 4 4;
+}
+
+.axis-label {
+  font-size: 10px;
+  fill: #93a4bb;
+}
+
+.trend-dot {
+  stroke: rgba(0, 0, 0, 0.35);
+  stroke-width: 1;
+}
+
+/* 阅读量柱状图 */
+.top-bars {
+  display: grid;
+  gap: 14px;
+}
+
+.bar-row {
+  display: grid;
+  gap: 6px;
+}
+
+.bar-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.bar-track {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7dd3fc, #86efac);
+  min-width: 2px;
+}
+
 .admin-recent p {
   margin: 4px 0;
   font-size: 13px;
