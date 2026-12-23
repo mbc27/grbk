@@ -22,6 +22,18 @@
     { value: 'other', label: '其他' }
   ];
 
+  var CITY_OPTIONS = [
+    '银川市', '石嘴山市', '吴忠市', '中卫市', '固原市',
+    '北京市', '上海市', '天津市', '重庆市',
+    '广州市', '深圳市', '珠海市', '佛山市', '东莞市', '中山市', '汕头市', '惠州市',
+    '杭州市', '宁波市', '温州市', '嘉兴市', '湖州市', '绍兴市', '金华市', '台州市', '舟山市', '衢州市', '丽水市',
+    '成都市', '西安市', '武汉市', '南京市', '苏州市', '青岛市', '长沙市', '郑州市',
+    '合肥市', '福州市', '昆明市', '厦门市', '南宁市', '贵阳市', '兰州市',
+    '乌鲁木齐市', '呼和浩特市', '西宁市', '拉萨市', '沈阳市', '大连市', '长春市', '哈尔滨市',
+    '石家庄市', '太原市', '济南市', '南昌市', '徐州市', '扬州市', '南通市', '常州市',
+    '芜湖市', '蚌埠市', '泉州市', '赣州市', '洛阳市', '宜昌市', '襄阳市', '岳阳市'
+  ].map(function (city) { return { value: city, label: city }; });
+
   var PANELS = [
     {
       id: 'profile',
@@ -278,12 +290,9 @@
       sections: [
         {
           title: '默认天气城市',
-          hint: '页面会按季节自动换色，并根据实时天气显示晴天、雨滴、雪花等效果。经纬度可在高德/谷歌地图查得。',
+          hint: '访客授权定位后按其所在位置显示天气；未授权或定位失败时，回落到这里配置的城市。只需要城市名，无需填写经纬度。',
           fields: [
-            { key: 'weather.city', label: '城市名称', type: 'text', max: 40 },
-            { key: 'weather.latitude', label: '纬度（-90 ~ 90）', type: 'number', min: -90, max: 90, step: 0.0001 },
-            { key: 'weather.longitude', label: '经度（-180 ~ 180）', type: 'number', min: -180, max: 180, step: 0.0001 },
-            { key: 'weather.timezone', label: '时区', type: 'text', max: 60 }
+            { key: 'weather.city', label: '默认城市', type: 'select', options: CITY_OPTIONS }
           ]
         }
       ]
@@ -404,6 +413,13 @@
     if (field.type === 'select') {
       var select = document.createElement('select');
       select.id = id;
+      var optionValues = (field.options || []).map(function (option) { return option.value; });
+      if (value && optionValues.indexOf(value) === -1) {
+        var currentOpt = document.createElement('option');
+        currentOpt.value = value;
+        currentOpt.textContent = value;
+        select.appendChild(currentOpt);
+      }
       (field.options || []).forEach(function (option) {
         var opt = document.createElement('option');
         opt.value = option.value;

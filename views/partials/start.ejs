@@ -1,5 +1,5 @@
 <%- include('head') %>
-<body class="page-<%= pageClass %>" data-season="<%= season.key %>" data-latitude="<%= content.weather.latitude %>" data-longitude="<%= content.weather.longitude %>" data-city="<%= content.weather.city %>">
+<body class="page-<%= pageClass %>" data-season="<%= season.key %>" data-city="<%= content.weather.city %>">
   <a class="skip-link" href="#main">跳到主要内容</a>
   <div class="scene" aria-hidden="true">
     <canvas id="weather-canvas"></canvas>

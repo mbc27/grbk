@@ -76,7 +76,7 @@ async function bootstrap() {
       content,
       site: content.site,
       profile: content.profile,
-      season: seasonMeta(seasonOf(new Date(), content.weather.latitude)),
+      season: seasonMeta(seasonOf(new Date())),
       currentPath: req.path,
       year: new Date().getFullYear(),
       pageTitle: '页面不存在',

@@ -8,6 +8,7 @@ const config = require('./config');
  */
 
 const cache = new Map();
+const geocodeCache = new Map();
 
 const WMO = {
   0: { key: 'clear', label: '晴' },
@@ -88,9 +89,51 @@ function clamp(value, min, max) {
   return Math.min(Math.max(value, min), max);
 }
 
+/** 按城市名解析经纬度（后台只维护城市名，不录入经纬度） */
+async function geocodeCity(name) {
+  const city = String(name || '').trim();
+  if (!city) return null;
+  const cached = geocodeCache.get(city);
+  if (cached && Date.now() - cached.at < config.WEATHER_TTL_MS) return cached.coords;
+
+  const query = city.replace(/(市|地区|自治州|盟|县|区|街道)$/g, '');
+  const params = new URLSearchParams({ name: query, count: '1', language: 'zh' });
+  const response = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${params.toString()}`, {
+    headers: { 'user-agent': 'portfolio-site/2.0 (+geocode)' },
+    signal: AbortSignal.timeout(config.WEATHER_TIMEOUT_MS),
+  });
+  if (!response.ok) throw new Error(`地理编码上游返回 ${response.status}`);
+  const data = await response.json();
+  const first = Array.isArray(data.results) ? data.results[0] : null;
+  if (!first || !Number.isFinite(first.latitude) || !Number.isFinite(first.longitude)) return null;
+  const coords = { latitude: first.latitude, longitude: first.longitude, name: first.name || city };
+  geocodeCache.set(city, { at: Date.now(), coords });
+  if (geocodeCache.size > 100) {
+    const oldest = [...geocodeCache.entries()].sort((a, b) => a[1].at - b[1].at).slice(0, 30);
+    for (const [oldKey] of oldest) geocodeCache.delete(oldKey);
+  }
+  return coords;
+}
+
 async function fetchWeather({ latitude, longitude, timezone, city }) {
-  const lat = clamp(Number(latitude) || 0, -90, 90);
-  const lon = clamp(Number(longitude) || 0, -180, 180);
+  let lat = Number(latitude);
+  let lon = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    try {
+      const geo = await geocodeCity(city);
+      if (geo) {
+        lat = geo.latitude;
+        lon = geo.longitude;
+      }
+    } catch (error) {
+      // 地理编码失败时落到降级结果，不影响页面
+    }
+  }
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return buildFallback({ city, reason: 'city-not-resolved' });
+  }
+  lat = clamp(lat, -90, 90);
+  lon = clamp(lon, -180, 180);
   const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
   const cached = cache.get(key);
   const timestamp = Date.now();

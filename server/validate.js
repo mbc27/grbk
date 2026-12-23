@@ -237,12 +237,6 @@ function validateContent(raw) {
     },
     weather: {
       city: text(weather.city, 'weather.city', { max: 40, errors }),
-      latitude: Number.isFinite(Number(weather.latitude)) && Math.abs(Number(weather.latitude)) <= 90
-        ? Number(Number(weather.latitude).toFixed(4))
-        : (errors.push('weather.latitude 必须在 -90 到 90 之间'), 38.984),
-      longitude: Number.isFinite(Number(weather.longitude)) && Math.abs(Number(weather.longitude)) <= 180
-        ? Number(Number(weather.longitude).toFixed(4))
-        : (errors.push('weather.longitude 必须在 -180 到 180 之间'), 106.384),
       timezone: TIMEZONE_RE.test(String(weather.timezone || '')) ? String(weather.timezone) : 'Asia/Shanghai',
     },
   };

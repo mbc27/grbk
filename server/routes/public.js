@@ -36,7 +36,7 @@ function createPublicRouter({ store }) {
 
   function baseLocals(req, extra = {}) {
     const content = store.content;
-    const season = seasonMeta(seasonOf(new Date(), content.weather.latitude));
+    const season = seasonMeta(seasonOf(new Date()));
     return {
       content,
       site: content.site,
@@ -176,16 +176,16 @@ function createPublicRouter({ store }) {
   router.get('/api/weather', async (req, res) => {
     const defaults = store.content.weather;
     const hasCoords = req.query.lat !== undefined && req.query.lon !== undefined;
-    const latitude = hasCoords ? Number(req.query.lat) : defaults.latitude;
-    const longitude = hasCoords ? Number(req.query.lon) : defaults.longitude;
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+    const latitude = hasCoords ? Number(req.query.lat) : Number.NaN;
+    const longitude = hasCoords ? Number(req.query.lon) : Number.NaN;
+    if (hasCoords && (!Number.isFinite(latitude) || !Number.isFinite(longitude) || Math.abs(latitude) > 90 || Math.abs(longitude) > 180)) {
       return res.status(400).json({ error: '经纬度参数不合法' });
     }
     const payload = await fetchWeather({
       latitude,
       longitude,
       timezone: defaults.timezone,
-      city: hasCoords ? '' : defaults.city,
+      city: defaults.city,
     });
     res.set('Cache-Control', 'private, max-age=300');
     return res.json(payload);

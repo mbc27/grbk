@@ -26,7 +26,7 @@ module.exports = {
 
   profile: {
     name: '星成圣耀',
-    englishName: 'Xingcheng Shengyao',
+    englishName: 'X.C.S.',
     role: '计算机运维工程师',
     tagline: '系统部署 · 网络架构 · 全栈实践',
     summary: [
@@ -147,7 +147,7 @@ module.exports = {
   education: [
     {
       degree: '本科 · 计算机科学与技术',
-      school: '宁夏信息工程学院',
+      school: '某本科院校',
       period: '2023.09 — 2025.06',
       highlights: [
         '主修课程：嵌入式系统原理与设计、信号与系统、C# 计算机程序设计。',
@@ -155,7 +155,7 @@ module.exports = {
     },
     {
       degree: '大专 · 软件技术',
-      school: '宁夏工业职业学院',
+      school: '某专科院校',
       period: '2020.09 — 2023.06',
       highlights: [
         '主修课程：Java 企业应用开发、MySQL 数据库、Hadoop 编程。',
@@ -242,15 +242,13 @@ module.exports = {
     phone: '',
     location: '宁夏 · 银川市',
     github: 'https://github.com/mbc27',
-    wechatOfficial: '',
+    wechatOfficial: '星成圣耀',
     wechatQr: '/images/wechat-qrcode.png',
     note: '留言会先经过审核再展示，请勿提交广告或敏感信息。',
   },
 
   weather: {
     city: '银川市',
-    latitude: 38.984,
-    longitude: 106.384,
     timezone: 'Asia/Shanghai',
   },
 };

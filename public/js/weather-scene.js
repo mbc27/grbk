@@ -787,6 +787,8 @@
     return null;
   }
 
+  var GEO_ASKED_KEY = 'weather:geo-asked';
+
   function savePosition(position) {
     var coords = { lat: position.coords.latitude, lon: position.coords.longitude, at: Date.now() };
     try { localStorage.setItem('weather:coords', JSON.stringify(coords)); } catch (error) { /* ignore */ }
@@ -810,11 +812,36 @@
   }
 
   /**
-   * 页面加载时不主动询问定位：优先使用访客此前手动授权并缓存的坐标，
-   * 否则按站点默认城市拉取天气；需要按访客位置展示时，由访客点击右上角定位按钮授权。
+   * 首次访问主动定位：已授权则静默定位；未授权时每个会话最多询问一次；
+   * 拒绝后直接用站点默认城市，不反复打扰访客。
    */
   function autoLocate() {
-    fetchWeather();
+    var asked = false;
+    try { asked = sessionStorage.getItem(GEO_ASKED_KEY) === '1'; } catch (error) { asked = false; }
+
+    function askOnce() {
+      if (asked) {
+        fetchWeather();
+        return;
+      }
+      try { sessionStorage.setItem(GEO_ASKED_KEY, '1'); } catch (error) { /* ignore */ }
+      getPosition(savePosition, function () { fetchWeather(); }, true);
+    }
+
+    if (!navigator.permissions || !navigator.permissions.query) {
+      askOnce();
+      return;
+    }
+
+    navigator.permissions.query({ name: 'geolocation' }).then(function (status) {
+      if (status.state === 'granted') {
+        getPosition(savePosition, function () { fetchWeather(); }, true);
+      } else if (status.state === 'prompt') {
+        askOnce();
+      } else {
+        fetchWeather();
+      }
+    }).catch(askOnce);
   }
 
   if (locateBtn) {
@@ -868,7 +895,7 @@
     return true;
   })();
 
-  // 没有强制预览时：先用缓存坐标，否则回落到站点默认城市；定位授权只由按钮触发
+  // 没有强制预览时：先用缓存坐标，其次主动定位，最后回落到站点默认城市
   if (!previewed) {
     var savedCoords = readCoords();
     if (savedCoords) fetchWeather(savedCoords);
