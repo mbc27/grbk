@@ -21,8 +21,8 @@
 
 - 页面：首页 / 关于 / 项目 / 博客 / 文章详情 / 联系 / 404，统一导航与页脚；简历页面不进入公开导航
 - 简历模板：`/resume` 由站内资料实时排版成 A4 简历，`/resume.pdf` 服务端打印成 PDF；两条路由均要求站长登录，未登录跳转后台登录页
-- 内容后台 `/admin`：左侧收拢为「博客文章 / 项目作品 / 个人资料 / 联系与推广 / 站点配置」五个内容面板，外加「留言管理」「账号与备份」；个人资料合并了基本资料、技能标签与分组、工作实习、社会实践、学历，站点配置合并了首屏文案、SEO 与默认天气城市
-- 留言墙：访客提交 → 后台审核 → 前台展示，带蜜罐与限流；留言不记录 IP / UA
+- 内容后台 `/admin`：左侧收拢为「博客文章 / 项目作品 / 个人资料 / 联系与推广 / 站点配置」五个内容面板，外加「留言与评论」「账号与备份」；个人资料合并了基本资料、技能标签与分组、工作实习、社会实践、学历，站点配置合并了首屏文案、SEO 与默认天气城市
+- 互动：文章可点赞（本地浏览器去重，避免重复提交）；文章下方可发表评论，评论先经后台审核再展示，服务端内置敏感词/违规词过滤，带蜜罐与限流；站点留言墙与文章评论均不记录 IP / UA
 - 四季主题：春夏秋冬自动换色，晴天有阳光、雨天有雨滴、下雪有雪花、秋日落叶、春日花瓣、夜间星空；首次访问主动询问定位授权，授权后按访客所在位置显示天气，未授权或定位失败时回落到后台配置的默认城市（只维护城市名）
 - SEO：每页独立 title/description、`robots.txt`、`sitemap.xml`
 - 可访问性：键盘导航、跳过链接、`prefers-reduced-motion` 时关闭动效
@@ -34,13 +34,14 @@
 ├─ server/                 # 后端
 │  ├─ index.js             # 入口：中间件、路由、启动
 │  ├─ config.js            # 环境变量与常量
-│  ├─ store.js             # JSON 存储（内容/会话/留言）
+│  ├─ store.js             # JSON 存储（内容/会话/留言/评论/点赞）
 │  ├─ auth.js              # scrypt 密码哈希与强度校验
 │  ├─ security.js          # 安全头、会话、CSRF、限流
 │  ├─ validate.js          # 内容校验与归一化
 │  ├─ weather.js           # Open-Meteo 代理与缓存
 │  ├─ markdown.js          # 安全 Markdown 渲染
 │  ├─ resume-pdf.js        # 调用本机 Chrome 把 /resume 打印成 PDF
+│  ├─ profanity.js         # 敏感词归一化与匹配（词表见 profanity-words.json）
 │  ├─ seed-data.js         # 首次启动的默认内容
 │  ├─ seed-posts.json      # 由旧文章转换的初始博客
 │  └─ routes/              # public.js / admin.js
@@ -91,7 +92,7 @@ npm start
 
 - 所有字段都会在服务端二次校验（长度、类型、URL 协议白名单），不合法会列出具体字段
 - 列表类内容（经历、项目、文章）支持增删，文章正文支持 Markdown：`## 标题`、`- 列表`、`**加粗**`、`` `代码` ``
-- 「留言管理」可审核/取消展示/删除访客留言
+- 「留言与评论」分组管理站点留言与文章评论，可审核/取消展示/删除；文章评论标注所属文章
 - 「账号与备份」内可修改密码，也可导出整站 JSON、导入 JSON 覆盖后保存
 - 修改密码后所有登录状态立即失效，需要重新登录
 
@@ -177,7 +178,7 @@ http://localhost:3000/?season=winter&weather=snow      # 冬天 + 下雪（雪�
 - **密码**：scrypt（N=16384, r=8, p=1）+ 随机盐，`timingSafeEqual` 恒定时间比较；强度校验（长度、字母、数字、常见弱口令）
 - **会话**：随机 32 字节令牌，服务端只存 SHA-256 哈希；Cookie 为 `HttpOnly` + `SameSite=Strict` + 生产环境 `Secure`；空闲 2 小时 / 最长 12 小时过期；改密后全部失效
 - **CSRF**：登录页双提交 Cookie；后台 API 必须携带与会话绑定的 `x-csrf-token`；写请求校验 Origin
-- **暴力破解**：登录接口限流（15 分钟 12 次）+ 同 IP 连续 5 次失败锁定 15 分钟；留言 6 次/小时；全局 300 次/分钟
+- **暴力破解**：登录接口限流（15 分钟 12 次）+ 同 IP 连续 5 次失败锁定 15 分钟；留言/评论 6 次/小时，点赞 30 次/小时；全局 300 次/分钟
 - **XSS**：EJS 默认转义；Markdown 先整体转义再渲染，禁止内联脚本/样式；CSP 为 `default-src 'self'`，无 `unsafe-inline`
 - **注入 / 越权**：数据存储无 SQL；无公开注册、无文件上传；管理接口统一鉴权
 - **传输**：生产环境 HTTP 自动 308 跳 HTTPS，启用 HSTS；`X-Content-Type-Options`、`Referrer-Policy`、`frame-ancestors 'none'` 等
@@ -223,11 +224,15 @@ git push origin HEAD
 | GET | `/api/weather?lat=&lon=` | 天气（默认城市可省略参数） |
 | GET | `/api/messages` | 已审核留言 |
 | POST | `/api/messages` | 提交留言（需审核） |
+| GET | `/api/posts/:slug/comments` | 某篇文章已审核评论 |
+| POST | `/api/posts/:slug/comments` | 发表文章评论（敏感词过滤，需审核） |
+| POST | `/api/posts/:slug/like` | 为文章点赞 |
 | GET | `/healthz` | 健康检查 |
 | GET | `/admin/api/content` | 读取全部内容（需登录） |
 | PUT | `/admin/api/content` | 保存内容（需 CSRF） |
 | POST | `/admin/api/password` | 修改密码 |
 | GET/PATCH/DELETE | `/admin/api/messages[/:id]` | 留言管理 |
+| GET/PATCH/DELETE | `/admin/api/comments[/:id]` | 文章评论管理 |
 | GET | `/admin/api/export` | 导出 JSON |
 
 ## 十二、常见问题

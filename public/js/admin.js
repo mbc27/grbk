@@ -4,7 +4,7 @@
 
   var csrfMeta = document.querySelector('meta[name="csrf-token"]');
   var csrf = csrfMeta ? csrfMeta.getAttribute('content') : '';
-  var state = { content: null, messages: [], meta: null, active: 'profile', dirty: false };
+  var state = { content: null, messages: [], comments: [], meta: null, active: 'profile', dirty: false };
   var idSeq = 0;
 
   var navEl = document.getElementById('admin-nav');
@@ -620,55 +620,72 @@
 
   function renderMessagesPanel() {
     var node = make('section', 'admin-section');
-    node.appendChild(make('h2', null, '访客留言'));
-    node.appendChild(make('p', 'hint', '默认只有审核通过的留言会显示在联系页，最多展示 30 条。'));
+    node.appendChild(make('h2', null, '留言与评论'));
+    node.appendChild(make('p', 'hint', '默认只有审核通过的内容会展示到前台；文章评论归属于对应文章。'));
 
-    var list = make('div');
-    if (!state.messages.length) {
-      list.appendChild(make('p', 'admin-empty', '还没有收到留言。'));
-    }
-    state.messages.forEach(function (item) {
-      var card = make('div', 'admin-message');
-      var head = make('header');
-      head.appendChild(make('strong', null, item.name));
-      var badge = make('span', 'badge ' + (item.approved ? 'badge-ok' : 'badge-wait'), item.approved ? '已展示' : '待审核');
-      head.appendChild(badge);
-      var time = make('span', null, new Date(item.createdAt).toLocaleString('zh-CN'));
-      head.appendChild(time);
-      card.appendChild(head);
-      card.appendChild(make('p', null, item.message));
-
-      var actions = make('div', 'admin-message-actions');
-      var toggle = make('button', 'btn btn-soft', item.approved ? '取消展示' : '通过审核');
-      toggle.type = 'button';
-      toggle.addEventListener('click', function () {
-        api('/admin/api/messages/' + encodeURIComponent(item.id), {
-          method: 'PATCH',
-          body: JSON.stringify({ approved: !item.approved })
-        }).then(function () {
-          toast(item.approved ? '已取消展示' : '已通过审核', 'ok');
-          loadMessages(true);
-        }).catch(function (error) { toast(error.message, 'error'); });
-      });
-      actions.appendChild(toggle);
-
-      var del = make('button', 'repeat-remove', '删除');
-      del.type = 'button';
-      del.addEventListener('click', function () {
-        if (!window.confirm('确定删除这条留言吗？')) return;
-        api('/admin/api/messages/' + encodeURIComponent(item.id), { method: 'DELETE' })
-          .then(function () {
-            toast('已删除', 'ok');
-            loadMessages(true);
-          })
-          .catch(function (error) { toast(error.message, 'error'); });
-      });
-      actions.appendChild(del);
-      card.appendChild(actions);
-      list.appendChild(card);
-    });
-    node.appendChild(list);
+    node.appendChild(renderMessageGroup('访客留言', state.messages, 'messages'));
+    node.appendChild(renderMessageGroup('文章评论', state.comments, 'comments'));
     return node;
+  }
+
+  function renderMessageGroup(title, items, kind) {
+    var group = make('div', 'admin-message-group');
+    group.appendChild(make('h3', null, title + '（' + items.length + '）'));
+    if (!items.length) {
+      group.appendChild(make('p', 'admin-empty', '暂无内容。'));
+      return group;
+    }
+    items.forEach(function (item) {
+      group.appendChild(renderMessageCard(item, kind));
+    });
+    return group;
+  }
+
+  function renderMessageCard(item, kind) {
+    var card = make('div', 'admin-message');
+    var head = make('header');
+    head.appendChild(make('strong', null, item.name));
+    var badge = make('span', 'badge ' + (item.approved ? 'badge-ok' : 'badge-wait'), item.approved ? '已展示' : '待审核');
+    head.appendChild(badge);
+    var time = make('span', null, new Date(item.createdAt).toLocaleString('zh-CN'));
+    head.appendChild(time);
+    card.appendChild(head);
+
+    if (kind === 'comments') {
+      card.appendChild(make('p', 'admin-message-ref', '所属文章：' + (item.postTitle || item.postSlug)));
+    }
+    card.appendChild(make('p', null, item.message));
+
+    var actions = make('div', 'admin-message-actions');
+    var toggle = make('button', 'btn btn-soft', item.approved ? '取消展示' : '通过审核');
+    toggle.type = 'button';
+    toggle.addEventListener('click', function () {
+      var endpoint = kind === 'comments' ? '/admin/api/comments/' : '/admin/api/messages/';
+      api(endpoint + encodeURIComponent(item.id), {
+        method: 'PATCH',
+        body: JSON.stringify({ approved: !item.approved })
+      }).then(function () {
+        toast(item.approved ? '已取消展示' : '已通过审核', 'ok');
+        loadMessages(true);
+      }).catch(function (error) { toast(error.message, 'error'); });
+    });
+    actions.appendChild(toggle);
+
+    var del = make('button', 'repeat-remove', '删除');
+    del.type = 'button';
+    del.addEventListener('click', function () {
+      if (!window.confirm('确定删除这条' + (kind === 'comments' ? '评论' : '留言') + '吗？')) return;
+      var endpoint = kind === 'comments' ? '/admin/api/comments/' : '/admin/api/messages/';
+      api(endpoint + encodeURIComponent(item.id), { method: 'DELETE' })
+        .then(function () {
+          toast('已删除', 'ok');
+          loadMessages(true);
+        })
+        .catch(function (error) { toast(error.message, 'error'); });
+    });
+    actions.appendChild(del);
+    card.appendChild(actions);
+    return card;
   }
 
   function renderAccountPanel() {
@@ -774,7 +791,7 @@
       });
       navEl.appendChild(button);
     });
-    var msgButton = make('button', state.active === 'messages' ? 'is-active' : '', '留言管理');
+    var msgButton = make('button', state.active === 'messages' ? 'is-active' : '', '留言与评论');
     msgButton.type = 'button';
     msgButton.addEventListener('click', function () {
       state.active = 'messages';
@@ -804,7 +821,7 @@
       return;
     }
     if (state.active === 'messages') {
-      if (titleEl) titleEl.textContent = '留言管理';
+      if (titleEl) titleEl.textContent = '留言与评论';
       panelsEl.appendChild(renderMessagesPanel());
       return;
     }
@@ -856,10 +873,14 @@
   }
 
   function loadMessages(silent) {
-    return api('/admin/api/messages').then(function (data) {
-      state.messages = data.messages || [];
+    return Promise.all([
+      api('/admin/api/messages'),
+      api('/admin/api/comments')
+    ]).then(function (results) {
+      state.messages = results[0].messages || [];
+      state.comments = results[1].comments || [];
       if (state.active === 'messages') renderPanels();
-      if (!silent) toast('留言已刷新', 'ok');
+      if (!silent) toast('留言与评论已刷新', 'ok');
     }).catch(function (error) {
       toast(error.message, 'error');
     });
@@ -874,6 +895,7 @@
         state.meta = data.meta;
         state.dirty = false;
         renderAll();
+        loadMessages(true);
         var stamp = data.meta && data.meta.updatedAt ? new Date(data.meta.updatedAt).toLocaleString('zh-CN') : '';
         if (statusEl) statusEl.textContent = '已载入 · 最后保存 ' + stamp;
         if (savebarEl) savebarEl.textContent = '改动需点击「保存全部修改」后生效';

@@ -8,6 +8,7 @@ const seedContent = require('./seed-data');
 const { validateContent } = require('./validate');
 
 const MAX_MESSAGES = 500;
+const MAX_COMMENTS = 500;
 
 function now() {
   return new Date().toISOString();
@@ -24,11 +25,13 @@ function clone(value) {
 function emptyData() {
   const content = clone(seedContent);
   return {
-    version: 2,
+    version: 3,
     content,
     auth: null,
     sessions: {},
     messages: [],
+    comments: [],
+    postLikes: {},
     meta: { createdAt: now(), updatedAt: now() },
   };
 }
@@ -71,6 +74,8 @@ class Store {
     data.messages = Array.isArray(raw && raw.messages) ? raw.messages.slice(0, MAX_MESSAGES) : [];
     // 旧数据中的留言 IP 哈希不再保留，逐条清除
     data.messages.forEach((item) => { delete item.ipHash; });
+    data.comments = Array.isArray(raw && raw.comments) ? raw.comments.slice(0, MAX_COMMENTS) : [];
+    data.postLikes = (raw && raw.postLikes && typeof raw.postLikes === 'object') ? raw.postLikes : {};
     // 用当前 seed 中的新增字段补齐旧数据，避免升级后页面缺字段
     data.content = deepMerge(clone(seedContent), raw && raw.content ? raw.content : {});
     return data;
@@ -224,11 +229,75 @@ class Store {
     return false;
   }
 
+  /* ---------------- 文章评论 ---------------- */
+
+  listComments({ approvedOnly = true, postSlug = null } = {}) {
+    return this.data.comments
+      .filter((item) => (approvedOnly ? item.approved : true))
+      .filter((item) => (postSlug ? item.postSlug === postSlug : true))
+      .slice()
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  }
+
+  addComment({ postSlug, name, message }) {
+    const item = {
+      id: crypto.randomBytes(9).toString('hex'),
+      postSlug,
+      name,
+      message,
+      approved: false,
+      createdAt: now(),
+    };
+    this.data.comments.unshift(item);
+    if (this.data.comments.length > MAX_COMMENTS) {
+      this.data.comments = this.data.comments.slice(0, MAX_COMMENTS);
+    }
+    this.persist();
+    return item;
+  }
+
+  setCommentApproval(id, approved) {
+    const item = this.data.comments.find((comment) => comment.id === id);
+    if (!item) return null;
+    item.approved = Boolean(approved);
+    this.persist();
+    return item;
+  }
+
+  deleteComment(id) {
+    const before = this.data.comments.length;
+    this.data.comments = this.data.comments.filter((comment) => comment.id !== id);
+    if (this.data.comments.length !== before) {
+      this.persist();
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------------- 文章点赞 ---------------- */
+
+  getPostLikes() {
+    return this.data.postLikes || {};
+  }
+
+  likeCount(slug) {
+    return Number(this.data.postLikes[slug] || 0);
+  }
+
+  likePost(slug) {
+    if (!this.data.postLikes[slug]) this.data.postLikes[slug] = 0;
+    this.data.postLikes[slug] += 1;
+    this.persist();
+    return this.data.postLikes[slug];
+  }
+
   exportData() {
     return {
       exportedAt: now(),
       content: this.data.content,
       messages: this.data.messages,
+      comments: this.data.comments,
+      postLikes: this.data.postLikes,
     };
   }
 }

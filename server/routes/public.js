@@ -6,7 +6,8 @@ const config = require('../config');
 const { fetchWeather, seasonOf, seasonMeta } = require('../weather');
 const { renderMarkdown, plainText } = require('../markdown');
 const { renderResumePdf } = require('../resume-pdf');
-const { requireAdmin } = require('../security');
+const { requireAdmin, messageLimiter, likeLimiter } = require('../security');
+const { matchProfanity } = require('../profanity');
 
 const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
@@ -118,6 +119,8 @@ function createPublicRouter({ store }) {
       next: posts[index - 1] || null,
       categories: categoriesOf(posts),
       recent: posts.slice(0, 4),
+      comments: store.listComments({ approvedOnly: true, postSlug: post.slug }),
+      likes: store.likeCount(post.slug),
     }));
   });
 
@@ -219,6 +222,52 @@ function createPublicRouter({ store }) {
       message,
     });
     return res.status(201).json({ ok: true, pending: true });
+  });
+
+  /* ---------------- 文章评论 ---------------- */
+
+  function findPublishedPost(slug) {
+    return publishedPosts(store.content).find((post) => post.slug === slug) || null;
+  }
+
+  router.get('/api/posts/:slug/comments', (req, res) => {
+    const post = findPublishedPost(req.params.slug);
+    if (!post) return res.status(404).json({ error: '文章不存在' });
+    res.json({ comments: store.listComments({ approvedOnly: true, postSlug: post.slug }) });
+  });
+
+  router.post('/api/posts/:slug/comments', messageLimiter, (req, res) => {
+    const post = findPublishedPost(req.params.slug);
+    if (!post) return res.status(404).json({ error: '文章不存在' });
+
+    const body = req.body || {};
+    // 蜜罐字段：正常访客看不到，机器人常填
+    if (body.website) return res.status(202).json({ ok: true, pending: true });
+
+    const name = String(body.name || '').replace(/\s+/g, ' ').trim();
+    const message = String(body.message || '').replace(/\r\n?/g, '\n').trim();
+    const issues = [];
+    if (name.length < 1 || name.length > 20) issues.push('昵称长度需在 1—20 个字符之间');
+    if (message.length < 2 || message.length > 300) issues.push('评论长度需在 2—300 个字符之间');
+    if (/https?:\/\//i.test(message) && message.length > 120) issues.push('评论中不要包含过多链接');
+    if (issues.length) return res.status(400).json({ error: issues.join('；') });
+
+    // 服务端脏话/违规词兜底过滤
+    if (matchProfanity(name) || matchProfanity(message)) {
+      return res.status(400).json({ error: '评论包含违规或不友善内容，请修改后再提交' });
+    }
+
+    store.addComment({ postSlug: post.slug, name, message });
+    return res.status(201).json({ ok: true, pending: true });
+  });
+
+  /* ---------------- 文章点赞 ---------------- */
+
+  router.post('/api/posts/:slug/like', likeLimiter, (req, res) => {
+    const post = findPublishedPost(req.params.slug);
+    if (!post) return res.status(404).json({ error: '文章不存在' });
+    const likes = store.likePost(post.slug);
+    return res.json({ ok: true, likes });
   });
 
   router.get('/healthz', (req, res) => {

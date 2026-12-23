@@ -1860,6 +1860,111 @@ html[data-season="winter"] .season-dot { background: #bfdbfe; }
   overflow-wrap: anywhere;
 }
 
+/* 文章点赞 */
+.post-actions {
+  margin: 20px 0 8px;
+}
+
+.like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.1s;
+}
+
+.like-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.like-btn:active {
+  transform: scale(0.97);
+}
+
+.like-btn.is-liked {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-contrast);
+  cursor: default;
+}
+
+.like-count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 文章评论 */
+.post-comments {
+  margin-top: 28px;
+}
+
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 16px 0 20px;
+}
+
+.comment-card {
+  display: flex;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--card);
+}
+
+.comment-avatar {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-contrast);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.comment-card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.comment-card header strong {
+  font-size: 13.5px;
+}
+
+.comment-card time {
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.comment-card p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.comment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 8px;
+}
+
 .qr-figure {
   margin: 0;
   text-align: center;
@@ -2370,6 +2475,22 @@ html[data-season="winter"] .season-dot { background: #bfdbfe; }
 .admin-message-actions {
   display: flex;
   gap: 8px;
+}
+
+.admin-message-group {
+  margin-bottom: 18px;
+}
+
+.admin-message-group h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #e8eef8;
+}
+
+.admin-message-ref {
+  margin: 0;
+  font-size: 12px;
+  color: #93a4bb;
 }
 
 .badge {

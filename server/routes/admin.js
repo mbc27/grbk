@@ -172,6 +172,29 @@ function createAdminRouter({ store }) {
     return res.json({ ok: true });
   });
 
+  api.get('/comments', (req, res) => {
+    const titleBySlug = {};
+    (store.content.posts || []).forEach((post) => { titleBySlug[post.slug] = post.title; });
+    const comments = store.listComments({ approvedOnly: false }).map((item) => ({
+      ...item,
+      postTitle: titleBySlug[item.postSlug] || item.postSlug,
+    }));
+    res.json({ comments });
+  });
+
+  api.patch('/comments/:id', requireCsrf, (req, res) => {
+    const approved = Boolean(req.body && req.body.approved);
+    const item = store.setCommentApproval(String(req.params.id), approved);
+    if (!item) return res.status(404).json({ error: '评论不存在' });
+    return res.json({ ok: true, comment: item });
+  });
+
+  api.delete('/comments/:id', requireCsrf, (req, res) => {
+    const removed = store.deleteComment(String(req.params.id));
+    if (!removed) return res.status(404).json({ error: '评论不存在' });
+    return res.json({ ok: true });
+  });
+
   api.get('/export', (req, res) => {
     const payload = JSON.stringify(store.exportData(), null, 2);
     res.set({

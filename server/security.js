@@ -231,6 +231,14 @@ const messageLimiter = rateLimit({
   message: { error: '留言过于频繁，请一小时后再试' },
 });
 
+const likeLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: '操作过于频繁，请稍后再试' },
+});
+
 /** 匿名 CSRF（登录页双提交 Cookie） */
 function ensureAnonCsrf(req, res, next) {
   const existing = req.cookies && req.cookies[config.CSRF_COOKIE];
@@ -260,5 +268,6 @@ module.exports = {
   apiLimiter,
   loginLimiter,
   messageLimiter,
+  likeLimiter,
   ensureAnonCsrf,
 };
