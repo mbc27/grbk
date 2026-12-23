@@ -7,7 +7,7 @@ const config = require('../config');
 const { fetchWeather, seasonOf, seasonMeta } = require('../weather');
 const { renderMarkdown, plainText } = require('../markdown');
 const { renderResumePdf } = require('../resume-pdf');
-const { requireAdmin, messageLimiter, likeLimiter, setCookie } = require('../security');
+const { requireAdmin, messageLimiter, likeLimiter, setCookie, ensureAnonCsrf, requireAnonCsrf } = require('../security');
 const { matchProfanity } = require('../profanity');
 const { maskIp } = require('../store');
 
@@ -37,7 +37,7 @@ function categoriesOf(posts) {
 function createPublicRouter({ store }) {
   const router = express.Router();
 
-  function baseLocals(req, extra = {}) {
+  function baseLocals(req, res, extra = {}) {
     const content = store.content;
     const season = seasonMeta(seasonOf(new Date()));
     return {
@@ -48,9 +48,13 @@ function createPublicRouter({ store }) {
       currentPath: req.path,
       year: new Date().getFullYear(),
       formatDate,
+      csrfToken: res.locals.csrfToken || '',
       ...extra,
     };
   }
+
+  // 公开页面统一下发匿名 CSRF 令牌（双提交 cookie），供评论/留言/点赞等写接口校验
+  router.use(ensureAnonCsrf);
 
   // 全站访问量统计：仅统计公开 HTML 页面 200 响应；排除接口/机器文件/站长专用路由；同一会话 30 分钟内去重
   const VISIT_COOKIE = 'pc_visit';
@@ -75,7 +79,7 @@ function createPublicRouter({ store }) {
     const posts = publishedPosts(content);
     const featured = (content.projects || []).filter((project) => project.featured).slice(0, 3);
     const projects = featured.length ? featured : (content.projects || []).slice(0, 3);
-    res.render('index', baseLocals(req, {
+    res.render('index', baseLocals(req, res, {
       pageTitle: content.site.title,
       pageDescription: content.site.description,
       projects,
@@ -85,7 +89,7 @@ function createPublicRouter({ store }) {
 
   router.get('/about', (req, res) => {
     const content = store.content;
-    res.render('about', baseLocals(req, {
+    res.render('about', baseLocals(req, res, {
       pageTitle: `关于我 · ${content.profile.name}`,
       pageDescription: content.profile.summary[0] || content.site.description,
     }));
@@ -93,7 +97,7 @@ function createPublicRouter({ store }) {
 
   router.get('/portfolio', (req, res) => {
     const content = store.content;
-    res.render('portfolio', baseLocals(req, {
+    res.render('portfolio', baseLocals(req, res, {
       pageTitle: `项目 · ${content.profile.name}`,
       pageDescription: '计算机运维与开发项目实践：服务器部署、局域网建设、企业管理系统与数据处理。',
     }));
@@ -112,7 +116,7 @@ function createPublicRouter({ store }) {
       );
     }
     if (category) posts = posts.filter((post) => post.category === category);
-    res.render('blog', baseLocals(req, {
+    res.render('blog', baseLocals(req, res, {
       pageTitle: `博客 · ${content.profile.name}`,
       pageDescription: '服务器部署、网络排障、前端开发与数据处理方面的实践笔记。',
       posts,
@@ -132,7 +136,7 @@ function createPublicRouter({ store }) {
     if (index < 0) return next();
     const post = posts[index];
     const views = store.incrementView(post.slug);
-    res.render('post', baseLocals(req, {
+    res.render('post', baseLocals(req, res, {
       pageTitle: `${post.title} · ${content.profile.name}`,
       pageDescription: post.excerpt || plainText(post.body, 150),
       post,
@@ -148,7 +152,7 @@ function createPublicRouter({ store }) {
   });
 
   router.get('/contact', (req, res) => {
-    res.render('contact', baseLocals(req, {
+    res.render('contact', baseLocals(req, res, {
       pageTitle: `联系我 · ${store.content.profile.name}`,
       pageDescription: '通过邮箱或留言联系我。',
       messages: store.listMessages({ approvedOnly: true }).slice(0, 30),
@@ -158,7 +162,7 @@ function createPublicRouter({ store }) {
   // 简历模板：仅站长本人可访问；内容全部取自站内资料
   router.get('/resume', requireAdmin, (req, res) => {
     const content = store.content;
-    res.render('resume', baseLocals(req, {
+    res.render('resume', baseLocals(req, res, {
       pageTitle: `${content.profile.name} · 简历`,
       pageDescription: `${content.profile.name}的简历：${content.profile.role}，内容由站点资料自动生成。`,
       embed: req.query.embed === '1',
@@ -191,7 +195,7 @@ function createPublicRouter({ store }) {
       if (error.code !== 'NO_CHROME') {
         console.warn('[resume] PDF 生成失败，改用浏览器打印：', error.message);
       }
-      return res.status(200).render('resume', baseLocals(req, {
+      return res.status(200).render('resume', baseLocals(req, res, {
         pageTitle: `${content.profile.name} · 简历`,
         embed: false,
         autoPrint: true,
@@ -227,7 +231,7 @@ function createPublicRouter({ store }) {
     res.json({ messages });
   });
 
-  router.post('/api/messages', (req, res) => {
+  router.post('/api/messages', requireAnonCsrf, messageLimiter, (req, res) => {
     const body = req.body || {};
     // 蜜罐字段：正常用户看不到，机器人往往会填
     if (body.website) return res.status(202).json({ ok: true, pending: true });
@@ -278,7 +282,7 @@ function createPublicRouter({ store }) {
     res.json({ comments });
   });
 
-  router.post('/api/posts/:slug/comments', messageLimiter, (req, res) => {
+  router.post('/api/posts/:slug/comments', requireAnonCsrf, messageLimiter, (req, res) => {
     const post = findPublishedPost(req.params.slug);
     if (!post) return res.status(404).json({ error: '文章不存在' });
 
@@ -310,7 +314,7 @@ function createPublicRouter({ store }) {
 
   /* ---------------- 文章点赞 ---------------- */
 
-  router.post('/api/posts/:slug/like', likeLimiter, (req, res) => {
+  router.post('/api/posts/:slug/like', requireAnonCsrf, likeLimiter, (req, res) => {
     const post = findPublishedPost(req.params.slug);
     if (!post) return res.status(404).json({ error: '文章不存在' });
     const visitorId = /^[A-Za-z0-9_-]{8,64}$/.test(String(req.body && req.body.visitorId || ''))

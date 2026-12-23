@@ -7,6 +7,13 @@ const config = require('./config');
 
 /* ---------------- Cookie 处理（不引入额外依赖） ---------------- */
 
+/** 规范化 IP：去掉 IPv4-mapped 前缀，并把回环 ::1 归一为 127.0.0.1，避免回环两种写法误判 */
+function normalizeIp(ip) {
+  let v = String(ip || '').replace(/^::ffff:/, '').trim();
+  if (v === '::1') v = '127.0.0.1';
+  return v;
+}
+
 function parseCookies(header) {
   const result = {};
   if (!header) return result;
@@ -116,7 +123,12 @@ function sessionMiddleware(store) {
     const cookies = parseCookies(req.headers.cookie);
     req.cookies = cookies;
     const token = cookies[config.COOKIE_NAME];
-    const session = token ? store.getSession(token) : null;
+    let session = token ? store.getSession(token) : null;
+    // 会话绑定 IP：记录了 IP 的会话若来自不同来源，作废该会话（旧数据未记 IP 时不强制，兼容存量会话）
+    if (session && session.ip && normalizeIp(session.ip) !== normalizeIp(req.ip)) {
+      store.destroySession(token);
+      session = null;
+    }
     req.session = session || null;
     req.sessionToken = session ? token : null;
     res.locals.isAdmin = Boolean(session);
@@ -142,6 +154,26 @@ function requireCsrf(req, res, next) {
   }
   const a = Buffer.from(provided);
   const b = Buffer.from(req.session.csrf);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(403).json({ error: 'CSRF 校验失败，请刷新页面后重试' });
+  }
+  return next();
+}
+
+/**
+ * 公开写接口的匿名 CSRF 校验（双提交 cookie）：
+ * 页面下发的匿名令牌经 <meta> 放到请求头，服务端比对请求头令牌与同名下发 cookie 是否严格一致。
+ * cookie 为 SameSite=Strict，跨站脚本既读不到也伪造不出该值。
+ */
+function requireAnonCsrf(req, res, next) {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const cookieToken = (req.cookies && req.cookies[config.CSRF_COOKIE]) || '';
+  const headerToken = req.get('x-csrf-token') || (req.body && req.body.csrfToken) || '';
+  if (!cookieToken || !headerToken) {
+    return res.status(403).json({ error: 'CSRF 校验失败，请刷新页面后重试' });
+  }
+  const a = Buffer.from(headerToken);
+  const b = Buffer.from(cookieToken);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
     return res.status(403).json({ error: 'CSRF 校验失败，请刷新页面后重试' });
   }
@@ -260,6 +292,7 @@ module.exports = {
   sessionMiddleware,
   requireAdmin,
   requireCsrf,
+  requireAnonCsrf,
   loginThrottle,
   registerFailure,
   clearFailures,

@@ -16,6 +16,12 @@
     try { localStorage.setItem(LIKED_KEY, JSON.stringify(list)); } catch (_) { /* 忽略 */ }
   }
 
+  /* 从页面 meta 读取匿名 CSRF 令牌，供写接口双提交校验 */
+  function getCsrfToken() {
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') : '';
+  }
+
   /* 浏览器本地访客标识：localStorage 持久，清 cookie 不丢失，用于跨会话固定昵称 */
   function getVisitorId() {
     try {
@@ -37,7 +43,7 @@
       if (likeBtn.classList.contains('is-liked')) return;
       fetch('/api/posts/' + encodeURIComponent(slug) + '/like', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+        headers: { 'Content-Type': 'application/json', accept: 'application/json', 'x-csrf-token': getCsrfToken() },
         body: JSON.stringify({ visitorId: getVisitorId() })
       })
         .then(function (response) {
@@ -131,7 +137,7 @@
 
     fetch('/api/posts/' + encodeURIComponent(slug) + '/comments', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', accept: 'application/json', 'x-csrf-token': getCsrfToken() },
       body: JSON.stringify(payload)
     })
       .then(function (response) {

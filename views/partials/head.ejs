@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <% if (typeof csrfToken !== 'undefined' && csrfToken) { %><meta name="csrf-token" content="<%= csrfToken %>"><% } %>
   <title><%= pageTitle %></title>
   <meta name="description" content="<%= pageDescription %>">
   <% if (site.keywords) { %><meta name="keywords" content="<%= site.keywords %>"><% } %>

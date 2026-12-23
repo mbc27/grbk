@@ -2,6 +2,11 @@
 (function () {
   'use strict';
 
+  function getCsrfToken() {
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') : '';
+  }
+
   var header = document.getElementById('site-header');
   var toggle = document.getElementById('nav-toggle');
   var nav = document.getElementById('nav-links');
@@ -132,7 +137,7 @@
 
       fetch('/api/messages', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+        headers: { 'Content-Type': 'application/json', accept: 'application/json', 'x-csrf-token': getCsrfToken() },
         body: JSON.stringify(payload)
       })
         .then(function (response) {
