@@ -22,17 +22,137 @@
     { value: 'other', label: '其他' }
   ];
 
-  var CITY_OPTIONS = [
-    '银川市', '石嘴山市', '吴忠市', '中卫市', '固原市',
-    '北京市', '上海市', '天津市', '重庆市',
-    '广州市', '深圳市', '珠海市', '佛山市', '东莞市', '中山市', '汕头市', '惠州市',
-    '杭州市', '宁波市', '温州市', '嘉兴市', '湖州市', '绍兴市', '金华市', '台州市', '舟山市', '衢州市', '丽水市',
-    '成都市', '西安市', '武汉市', '南京市', '苏州市', '青岛市', '长沙市', '郑州市',
-    '合肥市', '福州市', '昆明市', '厦门市', '南宁市', '贵阳市', '兰州市',
-    '乌鲁木齐市', '呼和浩特市', '西宁市', '拉萨市', '沈阳市', '大连市', '长春市', '哈尔滨市',
-    '石家庄市', '太原市', '济南市', '南昌市', '徐州市', '扬州市', '南通市', '常州市',
-    '芜湖市', '蚌埠市', '泉州市', '赣州市', '洛阳市', '宜昌市', '襄阳市', '岳阳市'
-  ].map(function (city) { return { value: city, label: city }; });
+  var CITY_GROUPS = [
+    {
+      label: '宁夏回族自治区',
+      options: ['银川市', '石嘴山市', '吴忠市', '中卫市', '固原市']
+    },
+    {
+      label: '北京市',
+      options: ['北京市']
+    },
+    {
+      label: '上海市',
+      options: ['上海市']
+    },
+    {
+      label: '天津市',
+      options: ['天津市']
+    },
+    {
+      label: '重庆市',
+      options: ['重庆市']
+    },
+    {
+      label: '广东省',
+      options: ['广州市', '深圳市', '珠海市', '佛山市', '东莞市', '中山市', '汕头市', '惠州市']
+    },
+    {
+      label: '浙江省',
+      options: ['杭州市', '宁波市', '温州市', '嘉兴市', '湖州市', '绍兴市', '金华市', '台州市', '舟山市', '衢州市', '丽水市']
+    },
+    {
+      label: '江苏省',
+      options: ['南京市', '苏州市', '无锡市', '徐州市', '扬州市', '南通市', '常州市', '盐城市', '泰州市', '镇江市', '淮安市', '连云港市', '宿迁市']
+    },
+    {
+      label: '四川省',
+      options: ['成都市', '绵阳市', '德阳市', '宜宾市', '南充市']
+    },
+    {
+      label: '陕西省',
+      options: ['西安市', '宝鸡市', '咸阳市']
+    },
+    {
+      label: '湖北省',
+      options: ['武汉市', '宜昌市', '襄阳市', '黄石市']
+    },
+    {
+      label: '湖南省',
+      options: ['长沙市', '岳阳市', '株洲市', '湘潭市']
+    },
+    {
+      label: '河南省',
+      options: ['郑州市', '洛阳市', '开封市', '新乡市']
+    },
+    {
+      label: '安徽省',
+      options: ['合肥市', '芜湖市', '蚌埠市', '安庆市', '马鞍山市']
+    },
+    {
+      label: '福建省',
+      options: ['福州市', '厦门市', '泉州市', '漳州市']
+    },
+    {
+      label: '云南省',
+      options: ['昆明市', '大理市']
+    },
+    {
+      label: '广西壮族自治区',
+      options: ['南宁市', '柳州市', '桂林市']
+    },
+    {
+      label: '贵州省',
+      options: ['贵阳市', '遵义市']
+    },
+    {
+      label: '甘肃省',
+      options: ['兰州市', '天水市']
+    },
+    {
+      label: '新疆维吾尔自治区',
+      options: ['乌鲁木齐市', '喀什市']
+    },
+    {
+      label: '内蒙古自治区',
+      options: ['呼和浩特市', '包头市', '鄂尔多斯市']
+    },
+    {
+      label: '青海省',
+      options: ['西宁市']
+    },
+    {
+      label: '西藏自治区',
+      options: ['拉萨市']
+    },
+    {
+      label: '辽宁省',
+      options: ['沈阳市', '大连市', '鞍山市']
+    },
+    {
+      label: '吉林省',
+      options: ['长春市', '吉林市']
+    },
+    {
+      label: '黑龙江省',
+      options: ['哈尔滨市', '齐齐哈尔市']
+    },
+    {
+      label: '河北省',
+      options: ['石家庄市', '唐山市', '保定市']
+    },
+    {
+      label: '山西省',
+      options: ['太原市', '大同市']
+    },
+    {
+      label: '山东省',
+      options: ['济南市', '青岛市', '烟台市', '潍坊市']
+    },
+    {
+      label: '江西省',
+      options: ['南昌市', '赣州市', '九江市']
+    },
+    {
+      label: '海南省',
+      options: ['海口市', '三亚市']
+    }
+  ].map(function (group) {
+    return {
+      label: group.label,
+      options: group.options.map(function (city) { return { value: city, label: city }; })
+    };
+  });
 
   var PANELS = [
     {
@@ -292,7 +412,7 @@
           title: '默认天气城市',
           hint: '访客授权定位后按其所在位置显示天气；未授权或定位失败时，回落到这里配置的城市。只需要城市名，无需填写经纬度。',
           fields: [
-            { key: 'weather.city', label: '默认城市', type: 'select', options: CITY_OPTIONS }
+            { key: 'weather.city', label: '默认城市', type: 'select', groups: CITY_GROUPS }
           ]
         }
       ]
@@ -413,20 +533,36 @@
     if (field.type === 'select') {
       var select = document.createElement('select');
       select.id = id;
-      var optionValues = (field.options || []).map(function (option) { return option.value; });
-      if (value && optionValues.indexOf(value) === -1) {
+      var allOptionValues = [];
+      if (field.groups && field.groups.length) {
+        field.groups.forEach(function (group) {
+          var groupEl = document.createElement('optgroup');
+          groupEl.label = group.label;
+          (group.options || []).forEach(function (option) {
+            var opt = document.createElement('option');
+            opt.value = option.value;
+            opt.textContent = option.label;
+            groupEl.appendChild(opt);
+            allOptionValues.push(option.value);
+          });
+          select.appendChild(groupEl);
+        });
+      } else {
+        (field.options || []).forEach(function (option) {
+          var opt = document.createElement('option');
+          opt.value = option.value;
+          opt.textContent = option.label;
+          select.appendChild(opt);
+          allOptionValues.push(option.value);
+        });
+      }
+      if (value && allOptionValues.indexOf(value) === -1) {
         var currentOpt = document.createElement('option');
         currentOpt.value = value;
         currentOpt.textContent = value;
         select.appendChild(currentOpt);
       }
-      (field.options || []).forEach(function (option) {
-        var opt = document.createElement('option');
-        opt.value = option.value;
-        opt.textContent = option.label;
-        select.appendChild(opt);
-      });
-      select.value = value || (field.options && field.options[0] ? field.options[0].value : '');
+      select.value = value || allOptionValues[0] || '';
       select.addEventListener('change', function () { onChange(select.value); });
       wrap.appendChild(select);
       return wrap;

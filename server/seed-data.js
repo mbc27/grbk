@@ -26,7 +26,7 @@ module.exports = {
 
   profile: {
     name: '星成圣耀',
-    englishName: 'X.C.S.',
+    englishName: 'X.C.S.Y.',
     role: '计算机运维工程师',
     tagline: '系统部署 · 网络架构 · 全栈实践',
     summary: [
@@ -242,7 +242,7 @@ module.exports = {
     phone: '',
     location: '宁夏 · 银川市',
     github: 'https://github.com/mbc27',
-    wechatOfficial: '星成圣耀',
+    wechatOfficial: 'https://mp.weixin.qq.com/mp/profile_ext?action=home&__biz=Mzg2NjczMTYxNA==&scene=124#wechat_redirect',
     wechatQr: '/images/wechat-qrcode.png',
     note: '留言会先经过审核再展示，请勿提交广告或敏感信息。',
   },
