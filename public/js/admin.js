@@ -156,196 +156,6 @@
 
   var PANELS = [
     {
-      id: 'profile',
-      title: '个人信息',
-      sections: [
-        {
-          title: '基本资料',
-          fields: [
-            { key: 'profile.name', label: '姓名', type: 'text', max: 40 },
-            { key: 'profile.englishName', label: '英文名 / 拼音', type: 'text', max: 60 },
-            { key: 'profile.role', label: '职位', type: 'text', max: 60 },
-            { key: 'profile.tagline', label: '一句话标签', type: 'text', max: 120 },
-            { key: 'profile.summary', label: '个人简介（每行一段）', type: 'lines', rows: 7 },
-            { key: 'profile.location', label: '所在地', type: 'text', max: 60 },
-            { key: 'profile.email', label: '邮箱', type: 'email', max: 120 },
-            { key: 'profile.github', label: 'GitHub 链接', type: 'url' },
-            { key: 'profile.avatarUrl', label: '头像图片地址（留空则显示姓名首字）', type: 'url' },
-            { key: 'profile.resumeUrl', label: '简历下载地址（默认 /resume.pdf，按站内资料实时生成）', type: 'url' },
-            { key: 'profile.availability', label: '求职状态文案', type: 'text', max: 140 }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'hero',
-      title: '首页首屏',
-      sections: [
-        {
-          title: '主视觉文案',
-          fields: [
-            { key: 'hero.greeting', label: '问候语', type: 'text', max: 24 },
-            { key: 'hero.headline', label: '主标题（姓名）', type: 'text', max: 40 },
-            { key: 'hero.subheadline', label: '副标题', type: 'text', max: 90 },
-            { key: 'hero.description', label: '描述', type: 'textarea', rows: 3, max: 320 },
-            { key: 'hero.primaryCta.label', label: '主按钮文字', type: 'text', max: 24 },
-            { key: 'hero.primaryCta.href', label: '主按钮链接', type: 'url' },
-            { key: 'hero.secondaryCta.label', label: '次按钮文字', type: 'text', max: 24 },
-            { key: 'hero.secondaryCta.href', label: '次按钮链接', type: 'url' }
-          ]
-        },
-        {
-          title: '数字看板',
-          hint: '最多 4 项，显示在首页首屏下方。',
-          fields: [
-            {
-              key: 'hero.stats',
-              label: '',
-              type: 'repeat',
-              itemTitle: '数据',
-              max: 4,
-              newItem: function () { return { value: '', label: '' }; },
-              fields: [
-                { key: 'value', label: '数值', type: 'text', max: 16 },
-                { key: 'label', label: '说明', type: 'text', max: 40 }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'skills',
-      title: '技能',
-      sections: [
-        {
-          title: '首页技能标签',
-          fields: [{ key: 'skills.cloud', label: '标签（每行一个）', type: 'lines', rows: 7 }]
-        },
-        {
-          title: '技能分组',
-          hint: '关于页按分组展示，最多 10 组。',
-          fields: [
-            {
-              key: 'skills.groups',
-              label: '',
-              type: 'repeat',
-              itemTitle: '技能组',
-              max: 10,
-              newItem: function () { return { title: '', items: [] }; },
-              fields: [
-                { key: 'title', label: '分组名称', type: 'text', max: 40 },
-                { key: 'items', label: '技能（每行一个）', type: 'lines', rows: 4 }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'experience',
-      title: '工作经历',
-      sections: [
-        {
-          title: '工作 / 实习经历',
-          hint: '按时间倒序排列，最多 12 条。',
-          fields: [
-            {
-              key: 'experiences',
-              label: '',
-              type: 'repeat',
-              itemTitle: '经历',
-              max: 12,
-              newItem: function () { return { period: '', role: '', company: '', type: '', highlights: [] }; },
-              fields: [
-                { key: 'period', label: '时间（如 2024.10 — 2025.02）', type: 'text', max: 40 },
-                { key: 'role', label: '职位', type: 'text', max: 80 },
-                { key: 'company', label: '公司', type: 'text', max: 100 },
-                { key: 'type', label: '类型（全职 / 实习）', type: 'text', max: 20 },
-                { key: 'highlights', label: '工作内容（每行一条）', type: 'lines', rows: 5 }
-              ]
-            }
-          ]
-        },
-        {
-          title: '社会实践',
-          fields: [
-            {
-              key: 'practice',
-              label: '',
-              type: 'repeat',
-              itemTitle: '实践',
-              max: 8,
-              newItem: function () { return { period: '', role: '', company: '', highlights: [] }; },
-              fields: [
-                { key: 'period', label: '时间', type: 'text', max: 40 },
-                { key: 'role', label: '角色', type: 'text', max: 80 },
-                { key: 'company', label: '单位', type: 'text', max: 100 },
-                { key: 'highlights', label: '内容（每行一条）', type: 'lines', rows: 4 }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'education',
-      title: '教育背景',
-      sections: [
-        {
-          title: '学历',
-          fields: [
-            {
-              key: 'education',
-              label: '',
-              type: 'repeat',
-              itemTitle: '学历',
-              max: 8,
-              newItem: function () { return { degree: '', school: '', period: '', highlights: [] }; },
-              fields: [
-                { key: 'degree', label: '学历与专业', type: 'text', max: 80 },
-                { key: 'school', label: '学校', type: 'text', max: 100 },
-                { key: 'period', label: '时间', type: 'text', max: 40 },
-                { key: 'highlights', label: '亮点（每行一条）', type: 'lines', rows: 4 }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      id: 'projects',
-      title: '项目作品',
-      sections: [
-        {
-          title: '项目列表',
-          hint: '留空封面时，会自动使用带分类色的字母封面。',
-          fields: [
-            {
-              key: 'projects',
-              label: '',
-              type: 'repeat',
-              itemTitle: '项目',
-              max: 30,
-              newItem: function () {
-                return { title: '', category: 'dev', summary: '', tags: [], cover: '', demoUrl: '', codeUrl: '', featured: false };
-              },
-              fields: [
-                { key: 'title', label: '项目名称', type: 'text', max: 90 },
-                { key: 'category', label: '分类', type: 'select', options: CATEGORY_OPTIONS },
-                { key: 'summary', label: '项目简介', type: 'textarea', rows: 3, max: 500 },
-                { key: 'tags', label: '技术标签（每行一个）', type: 'lines', rows: 3 },
-                { key: 'cover', label: '封面图片地址（可留空）', type: 'url' },
-                { key: 'demoUrl', label: '在线预览链接', type: 'url' },
-                { key: 'codeUrl', label: '源码链接', type: 'url' },
-                { key: 'featured', label: '在首页精选展示', type: 'checkbox' }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
       id: 'posts',
       title: '博客文章',
       sections: [
@@ -387,8 +197,142 @@
       ]
     },
     {
+      id: 'projects',
+      title: '项目作品',
+      sections: [
+        {
+          title: '项目列表',
+          hint: '留空封面时，会自动使用带分类色的字母封面。',
+          fields: [
+            {
+              key: 'projects',
+              label: '',
+              type: 'repeat',
+              itemTitle: '项目',
+              max: 30,
+              newItem: function () {
+                return { title: '', category: 'dev', summary: '', tags: [], cover: '', demoUrl: '', codeUrl: '', featured: false };
+              },
+              fields: [
+                { key: 'title', label: '项目名称', type: 'text', max: 90 },
+                { key: 'category', label: '分类', type: 'select', options: CATEGORY_OPTIONS },
+                { key: 'summary', label: '项目简介', type: 'textarea', rows: 3, max: 500 },
+                { key: 'tags', label: '技术标签（每行一个）', type: 'lines', rows: 3 },
+                { key: 'cover', label: '封面图片地址（可留空）', type: 'url' },
+                { key: 'demoUrl', label: '在线预览链接', type: 'url' },
+                { key: 'codeUrl', label: '源码链接', type: 'url' },
+                { key: 'featured', label: '在首页精选展示', type: 'checkbox' }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'profile',
+      title: '个人资料',
+      sections: [
+        {
+          title: '基本资料',
+          fields: [
+            { key: 'profile.name', label: '姓名', type: 'text', max: 40 },
+            { key: 'profile.englishName', label: '英文名 / 拼音', type: 'text', max: 60 },
+            { key: 'profile.role', label: '职位', type: 'text', max: 60 },
+            { key: 'profile.tagline', label: '一句话标签', type: 'text', max: 120 },
+            { key: 'profile.summary', label: '个人简介（每行一段）', type: 'lines', rows: 7 },
+            { key: 'profile.location', label: '所在地', type: 'text', max: 60 },
+            { key: 'profile.email', label: '邮箱', type: 'email', max: 120 },
+            { key: 'profile.github', label: 'GitHub 链接', type: 'url' },
+            { key: 'profile.avatarUrl', label: '头像图片地址（留空则显示姓名首字）', type: 'url' },
+            { key: 'profile.availability', label: '求职状态文案', type: 'text', max: 140 }
+          ]
+        },
+        {
+          title: '首页技能标签',
+          fields: [{ key: 'skills.cloud', label: '标签（每行一个）', type: 'lines', rows: 7 }]
+        },
+        {
+          title: '技能分组',
+          hint: '关于页按分组展示，最多 10 组。',
+          fields: [
+            {
+              key: 'skills.groups',
+              label: '',
+              type: 'repeat',
+              itemTitle: '技能组',
+              max: 10,
+              newItem: function () { return { title: '', items: [] }; },
+              fields: [
+                { key: 'title', label: '分组名称', type: 'text', max: 40 },
+                { key: 'items', label: '技能（每行一个）', type: 'lines', rows: 4 }
+              ]
+            }
+          ]
+        },
+        {
+          title: '工作 / 实习经历',
+          hint: '按时间倒序排列，最多 12 条。',
+          fields: [
+            {
+              key: 'experiences',
+              label: '',
+              type: 'repeat',
+              itemTitle: '经历',
+              max: 12,
+              newItem: function () { return { period: '', role: '', company: '', type: '', highlights: [] }; },
+              fields: [
+                { key: 'period', label: '时间（如 2024.10 — 2025.02）', type: 'text', max: 40 },
+                { key: 'role', label: '职位', type: 'text', max: 80 },
+                { key: 'company', label: '公司', type: 'text', max: 100 },
+                { key: 'type', label: '类型（全职 / 实习）', type: 'text', max: 20 },
+                { key: 'highlights', label: '工作内容（每行一条）', type: 'lines', rows: 5 }
+              ]
+            }
+          ]
+        },
+        {
+          title: '社会实践',
+          fields: [
+            {
+              key: 'practice',
+              label: '',
+              type: 'repeat',
+              itemTitle: '实践',
+              max: 8,
+              newItem: function () { return { period: '', role: '', company: '', highlights: [] }; },
+              fields: [
+                { key: 'period', label: '时间', type: 'text', max: 40 },
+                { key: 'role', label: '角色', type: 'text', max: 80 },
+                { key: 'company', label: '单位', type: 'text', max: 100 },
+                { key: 'highlights', label: '内容（每行一条）', type: 'lines', rows: 4 }
+              ]
+            }
+          ]
+        },
+        {
+          title: '学历',
+          fields: [
+            {
+              key: 'education',
+              label: '',
+              type: 'repeat',
+              itemTitle: '学历',
+              max: 8,
+              newItem: function () { return { degree: '', school: '', period: '', highlights: [] }; },
+              fields: [
+                { key: 'degree', label: '学历与专业', type: 'text', max: 80 },
+                { key: 'school', label: '学校', type: 'text', max: 100 },
+                { key: 'period', label: '时间', type: 'text', max: 40 },
+                { key: 'highlights', label: '亮点（每行一条）', type: 'lines', rows: 4 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       id: 'contact',
-      title: '联系方式',
+      title: '联系与推广',
       sections: [
         {
           title: '联系页信息',
@@ -405,22 +349,18 @@
       ]
     },
     {
-      id: 'weather',
-      title: '天气与主题',
+      id: 'site',
+      title: '站点配置',
       sections: [
         {
-          title: '默认天气城市',
-          hint: '访客授权定位后按其所在位置显示天气；未授权或定位失败时，回落到这里配置的城市。只需要城市名，无需填写经纬度。',
+          title: '首屏文案',
           fields: [
-            { key: 'weather.city', label: '默认城市', type: 'select', groups: CITY_GROUPS }
+            { key: 'hero.greeting', label: '问候语', type: 'text', max: 24 },
+            { key: 'hero.headline', label: '主标题（姓名）', type: 'text', max: 40 },
+            { key: 'hero.subheadline', label: '副标题', type: 'text', max: 90 },
+            { key: 'hero.description', label: '描述', type: 'textarea', rows: 3, max: 320 }
           ]
-        }
-      ]
-    },
-    {
-      id: 'site',
-      title: '站点信息',
-      sections: [
+        },
         {
           title: '站点与 SEO',
           fields: [
@@ -432,9 +372,16 @@
             { key: 'site.footerNote', label: '页脚签名', type: 'text', max: 140 },
             { key: 'site.icp', label: '备案号（可留空）', type: 'text', max: 80 }
           ]
+        },
+        {
+          title: '默认天气城市',
+          hint: '访客授权定位后按其所在位置显示天气；未授权或定位失败时，回落到这里配置的城市。只需要城市名，无需填写经纬度。',
+          fields: [
+            { key: 'weather.city', label: '默认城市', type: 'select', groups: CITY_GROUPS }
+          ]
         }
       ]
-    }
+    },
   ];
 
   /* ---------------- 工具函数 ---------------- */
@@ -836,7 +783,7 @@
     });
     navEl.appendChild(msgButton);
 
-    var accountButton = make('button', state.active === 'account' ? 'is-active' : '', '修改密码');
+    var accountButton = make('button', state.active === 'account' ? 'is-active' : '', '账号与备份');
     accountButton.type = 'button';
     accountButton.addEventListener('click', function () {
       state.active = 'account';
@@ -844,15 +791,6 @@
       renderPanels();
     });
     navEl.appendChild(accountButton);
-
-    var dataButton = make('button', state.active === 'data' ? 'is-active' : '', '数据备份');
-    dataButton.type = 'button';
-    dataButton.addEventListener('click', function () {
-      state.active = 'data';
-      renderNav();
-      renderPanels();
-    });
-    navEl.appendChild(dataButton);
   }
 
   function renderPanels() {
@@ -871,13 +809,10 @@
       return;
     }
     if (state.active === 'account') {
-      if (titleEl) titleEl.textContent = '账号安全';
+      if (titleEl) titleEl.textContent = '账号与备份';
       panelsEl.appendChild(renderAccountPanel());
-      return;
-    }
-    if (state.active === 'data') {
-      if (titleEl) titleEl.textContent = '数据备份';
       panelsEl.appendChild(renderDataPanel());
+      return;
     }
   }
 

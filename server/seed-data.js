@@ -35,11 +35,8 @@ module.exports = {
     ],
     location: '宁夏 · 银川市',
     email: '1211020825@flame.edu.kg',
-    phone: '',
-    wechatId: '',
     github: 'https://github.com/mbc27',
     avatarUrl: '',
-    resumeUrl: '/resume.pdf',
     availability: '开放技术交流与合作机会',
   },
 
@@ -49,14 +46,6 @@ module.exports = {
     subheadline: '计算机运维工程师',
     description:
       '把服务器交付做得可靠，把网络问题查到根因。这里有我的实践项目和技术笔记。',
-    primaryCta: { label: '阅读博客', href: '/blog' },
-    secondaryCta: { label: '联系我', href: '/contact' },
-    stats: [
-      { value: '运维实践', label: '服务器交付' },
-      { value: '网络排障', label: '局域网建设' },
-      { value: '前后端', label: '开发实践' },
-      { value: '数据处理', label: 'Hadoop / Hive' },
-    ],
   },
 
   skills: {
@@ -239,7 +228,6 @@ module.exports = {
     intro:
       '如果你有运维、系统部署或前后端开发相关的交流与合作机会，欢迎通过邮箱或留言联系我。',
     email: '1211020825@flame.edu.kg',
-    phone: '',
     location: '宁夏 · 银川市',
     github: 'https://github.com/mbc27',
     wechatOfficial: 'https://mp.weixin.qq.com/mp/profile_ext?action=home&__biz=Mzg2NjczMTYxNA==&scene=124#wechat_redirect',

@@ -69,14 +69,6 @@ function email(value, field, { errors, required = false }) {
   return output;
 }
 
-function phone(value, field, { errors }) {
-  const output = text(value, field, { max: 32, errors });
-  if (output && !/^[0-9+\-()\s]{5,32}$/.test(output)) {
-    errors.push(`${field} 只能包含数字、空格和 + - ( )`);
-  }
-  return output;
-}
-
 function url(value, field, { errors, required = false, allowMailto = false }) {
   const output = text(value, field, { max: 300, errors });
   if (!output) {
@@ -160,11 +152,8 @@ function validateContent(raw) {
       summary: list(profile.summary, 'profile.summary', { maxItems: 5, itemMax: 600, errors }),
       location: text(profile.location, 'profile.location', { max: 60, errors }),
       email: email(profile.email, 'profile.email', { errors }),
-      phone: phone(profile.phone, 'profile.phone', { errors }),
-      wechatId: text(profile.wechatId, 'profile.wechatId', { max: 40, errors }),
       github: url(profile.github, 'profile.github', { errors }),
       avatarUrl: url(profile.avatarUrl, 'profile.avatarUrl', { errors }),
-      resumeUrl: url(profile.resumeUrl, 'profile.resumeUrl', { errors }),
       availability: text(profile.availability, 'profile.availability', { max: 140, errors }),
     },
     hero: {
@@ -172,18 +161,6 @@ function validateContent(raw) {
       headline: text(hero.headline, 'hero.headline', { max: 40, errors, required: true }),
       subheadline: text(hero.subheadline, 'hero.subheadline', { max: 90, errors }),
       description: text(hero.description, 'hero.description', { max: 320, multiline: true, errors }),
-      primaryCta: {
-        label: text(hero.primaryCta && hero.primaryCta.label, 'hero.primaryCta.label', { max: 24, errors }),
-        href: url(hero.primaryCta && hero.primaryCta.href, 'hero.primaryCta.href', { errors }),
-      },
-      secondaryCta: {
-        label: text(hero.secondaryCta && hero.secondaryCta.label, 'hero.secondaryCta.label', { max: 24, errors }),
-        href: url(hero.secondaryCta && hero.secondaryCta.href, 'hero.secondaryCta.href', { errors }),
-      },
-      stats: objectList(hero.stats, 'hero.stats', 4, (item, field) => ({
-        value: text(item.value, `${field}.value`, { max: 16, errors }),
-        label: text(item.label, `${field}.label`, { max: 40, errors }),
-      }), errors),
     },
     skills: {
       cloud: list(skills.cloud, 'skills.cloud', { maxItems: 24, itemMax: 40, errors }),
@@ -228,7 +205,6 @@ function validateContent(raw) {
     contact: {
       intro: text(contact.intro, 'contact.intro', { max: 500, multiline: true, errors }),
       email: email(contact.email, 'contact.email', { errors }),
-      phone: phone(contact.phone, 'contact.phone', { errors }),
       location: text(contact.location, 'contact.location', { max: 60, errors }),
       github: url(contact.github, 'contact.github', { errors }),
       wechatOfficial: text(contact.wechatOfficial, 'contact.wechatOfficial', { max: 120, errors }),

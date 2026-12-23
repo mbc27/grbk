@@ -31,7 +31,6 @@
       <p class="cv-role"><%= profile.role %><% if (profile.tagline) { %><span class="cv-dot">·</span><%= profile.tagline %><% } %></p>
       <ul class="cv-contact">
         <% if (profile.location) { %><li><%= profile.location %></li><% } %>
-        <% if (profile.phone) { %><li><%= profile.phone %></li><% } %>
         <% if (profile.email) { %><li><%= profile.email %></li><% } %>
         <% if (profile.github) { %><li><%= profile.github.replace(/^https?:\/\//, '') %></li><% } %>
       </ul>
