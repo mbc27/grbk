@@ -10,6 +10,17 @@ const { validateContent } = require('./validate');
 const MAX_MESSAGES = 500;
 const MAX_COMMENTS = 500;
 
+// 点赞服务端去重（内存态，重启清空；同一访客在短窗口内不可重复点赞，防脚本刷量）
+const LIKE_DEDUP_MS = 60 * 60 * 1000;
+const likeDedup = new Map();
+
+function cleanLikeDedup(nowTs) {
+  if (likeDedup.size <= 1000) return;
+  for (const [k, ts] of likeDedup) {
+    if (nowTs - ts > LIKE_DEDUP_MS) likeDedup.delete(k);
+  }
+}
+
 function now() {
   return new Date().toISOString();
 }
@@ -360,7 +371,18 @@ class Store {
     return Number(this.data.postLikes[slug] || 0);
   }
 
-  likePost(slug) {
+  likePost(slug, dedupKey) {
+    const nowTs = Date.now();
+    const dk = dedupKey ? `${slug}:${dedupKey}` : '';
+    if (dk) {
+      const last = likeDedup.get(dk);
+      if (last && nowTs - last < LIKE_DEDUP_MS) {
+        // 短窗口内已赞，不再重复计数，避免刷高点赞数
+        return this.likeCount(slug);
+      }
+      cleanLikeDedup(nowTs);
+      likeDedup.set(dk, nowTs);
+    }
     if (!this.data.postLikes[slug]) this.data.postLikes[slug] = 0;
     this.data.postLikes[slug] += 1;
     this.bumpDaily('likes');

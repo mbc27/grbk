@@ -37,7 +37,8 @@
       if (likeBtn.classList.contains('is-liked')) return;
       fetch('/api/posts/' + encodeURIComponent(slug) + '/like', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', accept: 'application/json' }
+        headers: { 'Content-Type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify({ visitorId: getVisitorId() })
       })
         .then(function (response) {
           return response.json().catch(function () { return {}; })

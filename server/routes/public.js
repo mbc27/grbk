@@ -240,6 +240,11 @@ function createPublicRouter({ store }) {
     if (/https?:\/\//i.test(message) && message.length > 120) issues.push('留言中不要包含过多链接');
     if (issues.length) return res.status(400).json({ error: issues.join('；') });
 
+    // 服务端脏话/违规词兜底过滤，与评论保持一致
+    if (matchProfanity(name) || matchProfanity(message)) {
+      return res.status(400).json({ error: '留言包含违规或不友善内容，请修改后再提交' });
+    }
+
     store.addMessage({
       name,
       message,
@@ -308,7 +313,11 @@ function createPublicRouter({ store }) {
   router.post('/api/posts/:slug/like', likeLimiter, (req, res) => {
     const post = findPublishedPost(req.params.slug);
     if (!post) return res.status(404).json({ error: '文章不存在' });
-    const likes = store.likePost(post.slug);
+    const visitorId = /^[A-Za-z0-9_-]{8,64}$/.test(String(req.body && req.body.visitorId || ''))
+      ? String(req.body.visitorId)
+      : '';
+    const dedupKey = visitorId || String(req.ip || '');
+    const likes = store.likePost(post.slug, dedupKey);
     return res.json({ ok: true, likes });
   });
 
