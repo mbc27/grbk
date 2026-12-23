@@ -37,7 +37,6 @@
             { key: 'profile.summary', label: '个人简介（每行一段）', type: 'lines', rows: 7 },
             { key: 'profile.location', label: '所在地', type: 'text', max: 60 },
             { key: 'profile.email', label: '邮箱', type: 'email', max: 120 },
-            { key: 'profile.phone', label: '电话', type: 'text', max: 32 },
             { key: 'profile.github', label: 'GitHub 链接', type: 'url' },
             { key: 'profile.avatarUrl', label: '头像图片地址（留空则显示姓名首字）', type: 'url' },
             { key: 'profile.resumeUrl', label: '简历下载地址（默认 /resume.pdf，按站内资料实时生成）', type: 'url' },
@@ -263,11 +262,11 @@
           title: '联系页信息',
           fields: [
             { key: 'contact.intro', label: '开场介绍', type: 'textarea', rows: 3, max: 500 },
-            { key: 'contact.email', label: '邮箱', type: 'email', max: 120 },
-            { key: 'contact.phone', label: '电话', type: 'text', max: 32 },
+            { key: 'contact.email', label: '邮箱（中转邮箱）', type: 'email', max: 120 },
             { key: 'contact.location', label: '所在地', type: 'text', max: 60 },
             { key: 'contact.github', label: 'GitHub', type: 'url' },
-            { key: 'contact.wechatQr', label: '微信二维码图片地址', type: 'url' },
+            { key: 'contact.wechatOfficial', label: '公众号名称或链接（留空不展示）', type: 'text', max: 120 },
+            { key: 'contact.wechatQr', label: '小程序 / 微信二维码图片地址', type: 'url' },
             { key: 'contact.note', label: '留言提示', type: 'text', max: 240 }
           ]
         }

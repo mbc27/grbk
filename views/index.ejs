@@ -12,15 +12,10 @@
       <p class="hero-desc"><%= content.hero.description %></p>
 
       <div class="hero-actions">
-        <% if (content.hero.primaryCta.href) { %>
-        <a class="btn btn-primary" href="<%= content.hero.primaryCta.href %>">
-          <%= content.hero.primaryCta.label || '查看作品' %>
-          <span aria-hidden="true">→</span>
+        <a class="btn btn-primary" href="/blog">
+          阅读文章 <span aria-hidden="true">→</span>
         </a>
-        <% } %>
-        <% if (content.hero.secondaryCta.href) { %>
-        <a class="btn btn-ghost" href="<%= content.hero.secondaryCta.href %>"><%= content.hero.secondaryCta.label || '联系我' %></a>
-        <% } %>
+        <a class="btn btn-ghost" href="/contact">联系我</a>
       </div>
 
       <ul class="hero-tags" aria-label="核心技能">
@@ -48,61 +43,15 @@
 
       <dl class="profile-meta">
         <div><dt>所在地</dt><dd><%= profile.location %></dd></div>
-        <div><dt>邮箱</dt><dd><a href="mailto:<%= profile.email %>"><%= profile.email %></a></dd></div>
+        <% var latestSchool = (content.education && content.education[0]) ? content.education[0].school : ''; %>
+        <% if (latestSchool) { %>
+        <div><dt>院校</dt><dd><%= latestSchool %></dd></div>
+        <% } %>
         <% if (profile.availability) { %>
         <div><dt>状态</dt><dd class="status-ok"><span class="pulse-dot" aria-hidden="true"></span><%= profile.availability %></dd></div>
         <% } %>
       </dl>
-
-      <a class="btn btn-soft btn-block" href="<%= profile.resumeUrl %>" download>下载简历 PDF</a>
     </aside>
-  </div>
-
-  <% if (content.hero.stats.length) { %>
-  <div class="container">
-    <dl class="stats">
-      <% content.hero.stats.forEach(function (stat) { %>
-      <div class="stat">
-        <dt><%= stat.label %></dt>
-        <dd><%= stat.value %></dd>
-      </div>
-      <% }); %>
-    </dl>
-  </div>
-  <% } %>
-</section>
-
-<section class="section">
-  <div class="container">
-    <header class="section-head">
-      <div>
-        <p class="eyebrow">Projects</p>
-        <h2>精选项目</h2>
-      </div>
-      <a class="link-more" href="/portfolio">全部作品 <span aria-hidden="true">→</span></a>
-    </header>
-
-    <div class="project-grid">
-      <% projects.forEach(function (project) { %>
-      <article class="project-card">
-        <div class="project-cover cat-<%= project.category %>">
-          <% if (project.cover) { %>
-          <img src="<%= project.cover %>" alt="<%= project.title %>" loading="lazy">
-          <% } else { %>
-          <span class="cover-letter" aria-hidden="true"><%= project.title.slice(0, 1) %></span>
-          <% } %>
-          <span class="cover-badge"><%= project.category === 'dev' ? '软件开发' : project.category === 'ops' ? '系统运维' : project.category === 'data' ? '数据处理' : '其他' %></span>
-        </div>
-        <div class="project-body">
-          <h3><%= project.title %></h3>
-          <p><%= project.summary %></p>
-          <ul class="tag-list">
-            <% project.tags.forEach(function (tag) { %><li><%= tag %></li><% }); %>
-          </ul>
-        </div>
-      </article>
-      <% }); %>
-    </div>
   </div>
 </section>
 
@@ -137,11 +86,45 @@
   </div>
 </section>
 
+<section class="section">
+  <div class="container">
+    <header class="section-head">
+      <div>
+        <p class="eyebrow">Projects</p>
+        <h2>实践项目</h2>
+      </div>
+      <a class="link-more" href="/portfolio">全部项目 <span aria-hidden="true">→</span></a>
+    </header>
+
+    <div class="project-grid">
+      <% projects.forEach(function (project) { %>
+      <article class="project-card">
+        <div class="project-cover cat-<%= project.category %>">
+          <% if (project.cover) { %>
+          <img src="<%= project.cover %>" alt="<%= project.title %>" loading="lazy">
+          <% } else { %>
+          <span class="cover-letter" aria-hidden="true"><%= project.title.slice(0, 1) %></span>
+          <% } %>
+          <span class="cover-badge"><%= project.category === 'dev' ? '软件开发' : project.category === 'ops' ? '系统运维' : project.category === 'data' ? '数据处理' : '其他' %></span>
+        </div>
+        <div class="project-body">
+          <h3><%= project.title %></h3>
+          <p><%= project.summary %></p>
+          <ul class="tag-list">
+            <% project.tags.forEach(function (tag) { %><li><%= tag %></li><% }); %>
+          </ul>
+        </div>
+      </article>
+      <% }); %>
+    </div>
+  </div>
+</section>
+
 <section class="cta-band">
   <div class="container cta-inner">
     <div>
-      <h2>找一个能把系统扛住的运维？</h2>
-      <p>服务器交付、网络排障、系统加固，也写得了前后端。欢迎聊聊。</p>
+      <h2>想看更多技术笔记，或有合作机会？</h2>
+      <p>运维实践、网络排障、前后端开发，都可以通过邮箱或留言联系我。</p>
     </div>
     <div class="cta-actions">
       <a class="btn btn-primary" href="/contact">联系我</a>

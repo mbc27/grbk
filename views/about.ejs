@@ -7,7 +7,7 @@
       <h1>关于我</h1>
       <p class="page-lead"><%= profile.tagline %> · <%= profile.location %></p>
     </div>
-    <a class="btn btn-soft" href="<%= profile.resumeUrl %>" download>下载简历 PDF</a>
+    <a class="btn btn-soft" href="/blog">阅读博客</a>
   </div>
 </section>
 
@@ -115,8 +115,7 @@
           <div><dt>求职方向</dt><dd><%= profile.role %></dd></div>
           <div><dt>所在地</dt><dd><%= profile.location %></dd></div>
           <div><dt>邮箱</dt><dd><a href="mailto:<%= profile.email %>"><%= profile.email %></a></dd></div>
-          <% if (profile.phone) { %><div><dt>电话</dt><dd><%= profile.phone %></dd></div><% } %>
-          <% if (profile.github) { %><div><dt>GitHub</dt><dd><a href="<%= profile.github %>" target="_blank" rel="noopener noreferrer">mbc27</a></dd></div><% } %>
+          <% if (profile.github) { %><div><dt>GitHub</dt><dd><a href="<%= profile.github %>" target="_blank" rel="noopener noreferrer">查看主页</a></dd></div><% } %>
         </dl>
         <a class="btn btn-primary btn-block" href="/contact">和我聊聊</a>
       </section>

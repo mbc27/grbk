@@ -69,6 +69,8 @@ class Store {
     data.meta = Object.assign({ createdAt: now(), updatedAt: now() }, raw && raw.meta);
     data.sessions = raw && typeof raw.sessions === 'object' && raw.sessions ? raw.sessions : {};
     data.messages = Array.isArray(raw && raw.messages) ? raw.messages.slice(0, MAX_MESSAGES) : [];
+    // 旧数据中的留言 IP 哈希不再保留，逐条清除
+    data.messages.forEach((item) => { delete item.ipHash; });
     // 用当前 seed 中的新增字段补齐旧数据，避免升级后页面缺字段
     data.content = deepMerge(clone(seedContent), raw && raw.content ? raw.content : {});
     return data;
@@ -188,14 +190,13 @@ class Store {
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   }
 
-  addMessage({ name, message, ipHash }) {
+  addMessage({ name, message }) {
     const item = {
       id: crypto.randomBytes(9).toString('hex'),
       name,
       message,
       approved: false,
       createdAt: now(),
-      ipHash: ipHash || '',
     };
     this.data.messages.unshift(item);
     if (this.data.messages.length > MAX_MESSAGES) {

@@ -6,6 +6,7 @@ const config = require('../config');
 const { fetchWeather, seasonOf, seasonMeta } = require('../weather');
 const { renderMarkdown, plainText } = require('../markdown');
 const { renderResumePdf } = require('../resume-pdf');
+const { requireAdmin } = require('../security');
 
 const MONTHS = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
 
@@ -57,7 +58,7 @@ function createPublicRouter({ store }) {
       pageTitle: content.site.title,
       pageDescription: content.site.description,
       projects,
-      posts: posts.slice(0, 2),
+      posts: posts.slice(0, 6),
     }));
   });
 
@@ -72,8 +73,8 @@ function createPublicRouter({ store }) {
   router.get('/portfolio', (req, res) => {
     const content = store.content;
     res.render('portfolio', baseLocals(req, {
-      pageTitle: `作品集 · ${content.profile.name}`,
-      pageDescription: '计算机运维与开发项目作品：服务器部署、局域网建设、企业管理系统与数据处理实践。',
+      pageTitle: `项目 · ${content.profile.name}`,
+      pageDescription: '计算机运维与开发项目实践：服务器部署、局域网建设、企业管理系统与数据处理。',
     }));
   });
 
@@ -123,13 +124,13 @@ function createPublicRouter({ store }) {
   router.get('/contact', (req, res) => {
     res.render('contact', baseLocals(req, {
       pageTitle: `联系我 · ${store.content.profile.name}`,
-      pageDescription: '通过邮箱、电话或留言联系星成圣耀。',
+      pageDescription: '通过邮箱或留言联系我。',
       messages: store.listMessages({ approvedOnly: true }).slice(0, 30),
     }));
   });
 
-  // 简历模板：内容全部取自站内资料，谁填了资料，这里就是谁的简历
-  router.get('/resume', (req, res) => {
+  // 简历模板：仅站长本人可访问；内容全部取自站内资料
+  router.get('/resume', requireAdmin, (req, res) => {
     const content = store.content;
     res.render('resume', baseLocals(req, {
       pageTitle: `${content.profile.name} · 简历`,
@@ -140,7 +141,7 @@ function createPublicRouter({ store }) {
   });
 
   // 服务端生成 PDF：调用本机 Chrome 无头模式；环境里没有浏览器时退化为浏览器打印
-  router.get('/resume.pdf', async (req, res, next) => {
+  router.get('/resume.pdf', requireAdmin, async (req, res, next) => {
     const content = store.content;
     const cacheKey = JSON.stringify([
       content.profile,
@@ -216,7 +217,6 @@ function createPublicRouter({ store }) {
     store.addMessage({
       name,
       message,
-      ipHash: require('../store').sha256(req.ip || ''),
     });
     return res.status(201).json({ ok: true, pending: true });
   });

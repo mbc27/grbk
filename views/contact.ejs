@@ -20,14 +20,6 @@
           <p><a href="mailto:<%= content.contact.email %>"><%= content.contact.email %></a></p>
           <button class="copy-btn" type="button" data-copy="<%= content.contact.email %>">复制</button>
         </div>
-        <% if (content.contact.phone) { %>
-        <div class="card contact-card">
-          <span class="contact-icon" aria-hidden="true">☎</span>
-          <h2>电话</h2>
-          <p><a href="tel:<%= content.contact.phone %>"><%= content.contact.phone %></a></p>
-          <button class="copy-btn" type="button" data-copy="<%= content.contact.phone %>">复制</button>
-        </div>
-        <% } %>
         <div class="card contact-card">
           <span class="contact-icon" aria-hidden="true">⌖</span>
           <h2>所在地</h2>
@@ -69,7 +61,7 @@
             <p class="eyebrow">Messages</p>
             <h2>留言墙</h2>
           </div>
-          <span class="muted"><%= messages.length %> 条留言</span>
+          <span class="muted">经审核后展示 · <%= messages.length %> 条留言</span>
         </header>
         <% if (!messages.length) { %>
         <p class="empty-state">还没有留言，欢迎成为第一个留言的人。</p>
@@ -97,21 +89,31 @@
         <h2>小程序</h2>
         <% if (content.contact.wechatQr) { %>
         <figure class="qr-figure">
-          <img src="<%= content.contact.wechatQr %>" alt="微信小程序码" width="180" height="180" loading="lazy">
-          <figcaption>扫码体验「礼记存情」小程序</figcaption>
+          <img src="<%= content.contact.wechatQr %>" alt="小程序码" width="180" height="180" loading="lazy">
+          <figcaption>扫码体验我的小程序</figcaption>
         </figure>
         <% } else { %>
         <p class="muted">可在后台配置小程序码或二维码。</p>
         <% } %>
       </section>
 
+      <% if (content.contact.wechatOfficial) { %>
+      <section class="card side-card">
+        <h2>公众号</h2>
+        <% if (/^https?:\/\//.test(content.contact.wechatOfficial)) { %>
+        <p><a href="<%= content.contact.wechatOfficial %>" target="_blank" rel="noopener noreferrer">关注我的公众号 ↗</a></p>
+        <% } else { %>
+        <p>公众号：<%= content.contact.wechatOfficial %></p>
+        <% } %>
+      </section>
+      <% } %>
+
       <section class="card side-card">
         <h2>其他方式</h2>
         <dl class="fact-list">
           <% if (content.contact.github) { %>
-          <div><dt>GitHub</dt><dd><a href="<%= content.contact.github %>" target="_blank" rel="noopener noreferrer">mbc27 ↗</a></dd></div>
+          <div><dt>GitHub</dt><dd><a href="<%= content.contact.github %>" target="_blank" rel="noopener noreferrer">查看主页 ↗</a></dd></div>
           <% } %>
-          <div><dt>简历</dt><dd><a href="<%= profile.resumeUrl %>" download>下载 PDF</a></dd></div>
           <div><dt>响应时间</dt><dd>通常 24 小时内</dd></div>
         </dl>
       </section>

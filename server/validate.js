@@ -231,6 +231,7 @@ function validateContent(raw) {
       phone: phone(contact.phone, 'contact.phone', { errors }),
       location: text(contact.location, 'contact.location', { max: 60, errors }),
       github: url(contact.github, 'contact.github', { errors }),
+      wechatOfficial: text(contact.wechatOfficial, 'contact.wechatOfficial', { max: 120, errors }),
       wechatQr: url(contact.wechatQr, 'contact.wechatQr', { errors }),
       note: text(contact.note, 'contact.note', { max: 240, errors }),
     },
