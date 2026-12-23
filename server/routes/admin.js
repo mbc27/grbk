@@ -118,13 +118,14 @@ function createAdminRouter({ store }) {
   api.use(apiLimiter);
 
   api.get('/content', (req, res) => {
+    const allMessages = store.listMessages({ approvedOnly: false });
     res.json({
       content: store.content,
-      meta: store.data.meta,
-      messages: store.listMessages({ approvedOnly: false }),
+      meta: store.getMeta(),
+      messages: allMessages,
       stats: {
-        messages: store.data.messages.length,
-        pending: store.data.messages.filter((item) => !item.approved).length,
+        messages: allMessages.length,
+        pending: allMessages.filter((item) => !item.approved).length,
       },
     });
   });
@@ -136,7 +137,7 @@ function createAdminRouter({ store }) {
   api.put('/content', requireCsrf, (req, res) => {
     try {
       const content = store.saveContent(req.body && req.body.content);
-      res.json({ ok: true, content, meta: store.data.meta });
+      res.json({ ok: true, content, meta: store.getMeta() });
     } catch (error) {
       if (error instanceof ValidationError) {
         return res.status(400).json({ error: '内容校验未通过', details: error.details });

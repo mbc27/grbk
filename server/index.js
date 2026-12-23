@@ -20,7 +20,7 @@ const { createAdminRouter } = require('./routes/admin');
 const { seasonOf, seasonMeta } = require('./weather');
 
 async function bootstrap() {
-  const store = new Store().init();
+  const store = await new Store().init();
 
   if (!store.auth) {
     if (config.ADMIN_PASSWORD_CONFIGURED) {

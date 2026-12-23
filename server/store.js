@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const config = require('./config');
 const seedContent = require('./seed-data');
 const { validateContent } = require('./validate');
+const mysql = require('./db/mysql');
 
 const MAX_MESSAGES = 500;
 const MAX_COMMENTS = 500;
@@ -93,9 +94,42 @@ class Store {
   constructor() {
     this.file = config.STORE_FILE;
     this.data = null;
+    // 配置了 MySQL 连接（MYSQL_URL 或 MYSQL_HOST）时走托管数据库，否则回退本地 JSON 文件
+    this.useMysql = mysql.hasConnection();
   }
 
-  init() {
+  async init() {
+    if (this.useMysql) {
+      await this.initFromMysql();
+    } else {
+      this.initFromJson();
+    }
+    this.purgeSessions();
+    return this;
+  }
+
+  /* ---------------- 初始化：MySQL ---------------- */
+
+  async initFromMysql() {
+    await mysql.initSchema();
+    const remote = await mysql.loadState();
+    const data = emptyData();
+    data.content = remote.content ? deepMerge(clone(seedContent), remote.content) : clone(seedContent);
+    data.auth = remote.auth || null;
+    data.sessions = remote.sessions || {};
+    data.messages = (remote.messages || []).slice(0, MAX_MESSAGES);
+    data.comments = (remote.comments || []).slice(0, MAX_COMMENTS);
+    data.postLikes = remote.postLikes || {};
+    data.postViews = remote.postViews || {};
+    data.dailyStats = remote.dailyStats || {};
+    data.visitorNicknames = remote.visitorNicknames || {};
+    data.stats = Object.assign({ pageViews: 0, lastVisitedAt: null }, remote.stats || {});
+    this.data = data;
+  }
+
+  /* ---------------- 初始化：本地 JSON 文件 ---------------- */
+
+  initFromJson() {
     fs.mkdirSync(path.dirname(this.file), { recursive: true, mode: 0o750 });
     if (fs.existsSync(this.file)) {
       try {
@@ -116,8 +150,6 @@ class Store {
       this.data = emptyData();
       this.persist();
     }
-    this.purgeSessions();
-    return this;
   }
 
   migrate(raw) {
@@ -141,11 +173,21 @@ class Store {
     return data;
   }
 
+  /** JSON 后端：原子写盘。MySQL 后端：持久化由各写穿函数按表执行，这里为空操作。 */
   persist() {
+    if (this.useMysql) return;
     const tmp = `${this.file}.${process.pid}.tmp`;
     const payload = JSON.stringify(this.data);
     fs.writeFileSync(tmp, payload, { mode: 0o600 });
     fs.renameSync(tmp, this.file);
+  }
+
+  /** MySQL 写穿：异步落库，未捕获的 rejection 只记日志，不阻塞响应。 */
+  _persist(promise) {
+    if (!this.useMysql) return;
+    Promise.resolve(promise).catch((error) => {
+      console.error('[store] MySQL 写穿失败：', error && error.message ? error.message : error);
+    });
   }
 
   get content() {
@@ -157,6 +199,7 @@ class Store {
     this.data.content = normalized;
     this.data.meta.updatedAt = now();
     this.persist();
+    if (this.useMysql) this._persist(mysql.upsertContent(normalized, this.data.meta.updatedAt));
     return normalized;
   }
 
@@ -169,6 +212,7 @@ class Store {
   setPasswordHash(hash) {
     this.data.auth = { hash, updatedAt: now() };
     this.persist();
+    if (this.useMysql) this._persist(mysql.upsertAuth(hash, this.data.auth.updatedAt));
   }
 
   /* ---------------- 会话 ---------------- */
@@ -177,15 +221,17 @@ class Store {
     const token = crypto.randomBytes(32).toString('base64url');
     const id = sha256(token);
     const createdAt = Date.now();
-    this.data.sessions[id] = {
+    const session = {
       csrf,
       ip: ip || '',
       userAgent: String(userAgent || '').slice(0, 200),
       createdAt,
       lastSeen: createdAt,
     };
+    this.data.sessions[id] = session;
     this.cleanupSessions();
     this.persist();
+    if (this.useMysql) this._persist(mysql.upsertSession(id, session));
     return { token, csrf };
   }
 
@@ -199,12 +245,14 @@ class Store {
     if (age > config.SESSION_ABSOLUTE_MS || idle > config.SESSION_IDLE_MS) {
       delete this.data.sessions[id];
       this.persist();
+      if (this.useMysql) this._persist(mysql.deleteSession(id));
       return null;
     }
-    // 降低写盘频率：每 5 分钟才刷新一次 lastSeen
+    // 降低写库频率：每 5 分钟才刷新一次 lastSeen
     if (idle > 5 * 60 * 1000) {
       session.lastSeen = Date.now();
       this.persist();
+      if (this.useMysql) this._persist(mysql.touchSession(id, session.lastSeen));
     }
     return { id, ...session };
   }
@@ -215,12 +263,14 @@ class Store {
     if (this.data.sessions[id]) {
       delete this.data.sessions[id];
       this.persist();
+      if (this.useMysql) this._persist(mysql.deleteSession(id));
     }
   }
 
   destroyAllSessions() {
     this.data.sessions = {};
     this.persist();
+    if (this.useMysql) this._persist(mysql.clearSessions());
   }
 
   cleanupSessions() {
@@ -233,6 +283,7 @@ class Store {
       if (expired) {
         delete this.data.sessions[id];
         changed = true;
+        if (this.useMysql) this._persist(mysql.deleteSession(id));
       }
     }
     return changed;
@@ -269,6 +320,7 @@ class Store {
     }
     this.bumpDaily('messages');
     this.persist();
+    if (this.useMysql) this._persist(mysql.insertMessage(item));
     return item;
   }
 
@@ -277,6 +329,7 @@ class Store {
     if (!item) return null;
     item.approved = Boolean(approved);
     this.persist();
+    if (this.useMysql) this._persist(mysql.updateMessageApproval(id, item.approved));
     return item;
   }
 
@@ -285,6 +338,7 @@ class Store {
     this.data.messages = this.data.messages.filter((message) => message.id !== id);
     if (this.data.messages.length !== before) {
       this.persist();
+      if (this.useMysql) this._persist(mysql.deleteMessage(id));
       return true;
     }
     return false;
@@ -309,6 +363,7 @@ class Store {
     if (!this.data.visitorNicknames) this.data.visitorNicknames = {};
     if (!this.data.visitorNicknames[key]) {
       this.data.visitorNicknames[key] = generateNickname();
+      if (this.useMysql) this._persist(mysql.upsertNickname(key, this.data.visitorNicknames[key]));
     }
     return this.data.visitorNicknames[key];
   }
@@ -331,6 +386,7 @@ class Store {
     }
     this.bumpDaily('comments');
     this.persist();
+    if (this.useMysql) this._persist(mysql.insertComment(item));
     return item;
   }
 
@@ -339,15 +395,18 @@ class Store {
     if (!item) return null;
     item.approved = Boolean(approved);
     this.persist();
+    if (this.useMysql) this._persist(mysql.updateComment(id, { approved: item.approved }));
     return item;
   }
 
   updateComment(id, { name, message }) {
     const item = this.data.comments.find((comment) => comment.id === id);
     if (!item) return null;
-    if (typeof name === 'string') item.name = name.trim();
-    if (typeof message === 'string') item.message = message.trim();
+    const fields = {};
+    if (typeof name === 'string') { item.name = name.trim(); fields.name = item.name; }
+    if (typeof message === 'string') { item.message = message.trim(); fields.message = item.message; }
     this.persist();
+    if (this.useMysql) this._persist(mysql.updateComment(id, fields));
     return item;
   }
 
@@ -356,6 +415,7 @@ class Store {
     this.data.comments = this.data.comments.filter((comment) => comment.id !== id);
     if (this.data.comments.length !== before) {
       this.persist();
+      if (this.useMysql) this._persist(mysql.deleteComment(id));
       return true;
     }
     return false;
@@ -387,6 +447,7 @@ class Store {
     this.data.postLikes[slug] += 1;
     this.bumpDaily('likes');
     this.persist();
+    if (this.useMysql) this._persist(mysql.upsertCounter('likes', slug, this.data.postLikes[slug]));
     return this.data.postLikes[slug];
   }
 
@@ -404,6 +465,7 @@ class Store {
     if (!this.data.postViews) this.data.postViews = {};
     this.data.postViews[slug] = Number(this.data.postViews[slug] || 0) + 1;
     this.persist();
+    if (this.useMysql) this._persist(mysql.upsertCounter('views', slug, this.data.postViews[slug]));
     return this.data.postViews[slug];
   }
 
@@ -417,6 +479,7 @@ class Store {
     }
     this.data.dailyStats[day][key] = Number(this.data.dailyStats[day][key] || 0) + 1;
     this.pruneDailyStats();
+    if (this.useMysql) this._persist(mysql.upsertDailyStat(day, this.data.dailyStats[day]));
   }
 
   pruneDailyStats() {
@@ -434,6 +497,7 @@ class Store {
     this.data.stats.lastVisitedAt = now();
     this.bumpDaily('pv');
     this.persist();
+    if (this.useMysql) this._persist(mysql.upsertStats(this.data.stats.pageViews, this.data.stats.lastVisitedAt));
     return this.data.stats.pageViews;
   }
 
@@ -495,6 +559,10 @@ class Store {
       latestCommentAt: latestComment ? latestComment.createdAt : null,
       latestMessageAt: latestMessage ? latestMessage.createdAt : null,
     };
+  }
+
+  getMeta() {
+    return this.data.meta;
   }
 
   exportData() {
